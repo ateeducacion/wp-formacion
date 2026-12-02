@@ -20,6 +20,7 @@ en el sitio de destino se hace después.
 - **La asesoría manda a la papelera su acción en borrador**, con el icono de la papelera a la derecha de «Guardar borrador» y «Entregar», o desde su fila, y con confirmación. La entregada se sigue cancelando con una incidencia
 - **El documento de identidad del ponente es obligatorio**. Quien edite un ponente que no lo tiene tendrá que rellenarlo para poder guardar
 - **Al elegir ponente se ve su documento de identidad con tres asteriscos**, para distinguir a dos que se llaman igual: siempre el primer número y la letra. Los asteriscos van siempre en los mismos sitios para cada ponente, y el documento entero no llega a la pantalla
+- **En un curso mixto, las horas en línea se ven junto al total de las sesiones** («+ 3 h en línea = 12 h»), con el aviso de que no se apuntan como sesión: vienen del diseño y ya contaban en las horas de la acción, en los listados y en lo impartido por cada ponente
 
 ## [1.0.3] — 2026-11-27
 

@@ -760,6 +760,7 @@
 		if ( target.dataset && target.dataset.fmcRefreshes ) {
 			refreshField( target );
 		}
+		onDesignChange( target );
 		const form = target.closest( 'form' );
 		if ( form ) {
 			applyShow( form );
@@ -1199,10 +1200,31 @@
 	}
 
 	function updateSessions( box ) {
+		const hours = sessionHours( box );
 		const total = box.querySelector( '[data-fmc-sessions-total]' );
 		if ( total ) {
-			total.textContent = sessionHours( box ) + ' h';
+			total.textContent = hours + ' h';
 		}
+		// Las horas en línea del diseño no son una sesión, pero cuentan: igual
+		// que Editor::online_note().
+		const note = box.querySelector( '[data-fmc-sessions-online]' );
+		const online = parseFloat( box.dataset.fmcOnline ) || 0;
+		if ( note ) {
+			note.hidden = online <= 0;
+			note.textContent = online > 0 ? ' + ' + online + ' h en línea = ' + Math.round( ( hours + online ) * 100 ) / 100 + ' h. Las horas en línea vienen del diseño: no se apuntan como sesión.' : '';
+		}
+	}
+
+	// Al cambiar el diseño de la acción, sus horas en línea.
+	function onDesignChange( target ) {
+		if ( 'f[fmc_design_id]' !== target.name || ! target.form ) {
+			return;
+		}
+		const option = target.options ? target.options[ target.selectedIndex ] : null;
+		target.form.querySelectorAll( '[data-fmc-sessions]' ).forEach( function ( box ) {
+			box.dataset.fmcOnline = ( option && option.dataset.fmcOnline ) || '0';
+			updateSessions( box );
+		} );
 	}
 
 	function onSessionClick( event ) {
@@ -1345,6 +1367,7 @@
 		onSessionClick: onSessionClick,
 		onSessionInput: onSessionInput,
 		sessionHours: sessionHours,
+		updateSessions: updateSessions,
 		onDocClick: onDocClick,
 		onDocSubmit: onDocSubmit,
 		humanSize: humanSize,

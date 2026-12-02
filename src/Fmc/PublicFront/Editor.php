@@ -532,7 +532,7 @@ final class Editor {
 
 		switch ( $f['w'] ) {
 			case 'sessions':
-				$input = self::sessions_field( $id, $name, $value, $can, $error );
+				$input = self::sessions_field( $id, $name, $value, $can, $error, (float) get_post_meta( (int) ( $f['design'] ?? 0 ), D::HOURS_ONLINE, true ) );
 				$label = '<span class="form-label fw-semibold d-block" id="' . esc_attr( $id ) . '-label">' . esc_html( $f['label'] ) . '</span>';
 				break;
 			case 'legacy':
@@ -610,8 +610,10 @@ final class Editor {
 				$gone  = 'adviser' === $f['w'] && '' !== $current && ! isset( Advisers::choices()[ (int) $current ] ) ? $current : '';
 				$input = '<select class="form-select' . $invalid . '" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '"' . $search . $links . ( $hints ? ' data-fmc-hints' : '' ) . $disabled . '><option value="">—</option>';
 				foreach ( $choices as $v => $text ) {
-					$sets   = isset( $scopes[ (int) $v ] ) ? ' data-fmc-value="' . (int) $scopes[ (int) $v ] . '"' : '';
-					$sets  .= '' !== $gone && (string) $v === $gone ? ' data-fmc-gone="1"' : '';
+					$sets  = isset( $scopes[ (int) $v ] ) ? ' data-fmc-value="' . (int) $scopes[ (int) $v ] . '"' : '';
+					$sets .= '' !== $gone && (string) $v === $gone ? ' data-fmc-gone="1"' : '';
+					// Las horas en línea del diseño, para el total de las sesiones.
+					$sets  .= 'design' === $f['w'] ? ' data-fmc-online="' . esc_attr( (string) ( (float) get_post_meta( (int) $v, D::HOURS_ONLINE, true ) + 0 ) ) . '"' : '';
 					$input .= '<option value="' . esc_attr( (string) $v ) . '"' . selected( $current, (string) $v, false ) . $sets . ( isset( $hints[ $v ] ) ? ' data-fmc-hint="' . esc_attr( $hints[ $v ] ) . '"' : '' ) . ( isset( $urls[ $v ] ) ? ' data-fmc-hint-url="' . esc_url( $urls[ $v ] ) . '"' : '' ) . '>' . esc_html( $text ) . '</option>';
 				}
 				$input .= '</select>';
@@ -686,10 +688,11 @@ final class Editor {
 	 * @param string $name  Field name.
 	 * @param mixed  $value Sessions, or the rows submitted.
 	 * @param bool   $can   Whether it can be written.
-	 * @param bool   $error Whether it failed validation.
+	 * @param bool   $error  Whether it failed validation.
+	 * @param float  $online Online hours of the action's design.
 	 * @return string
 	 */
-	private static function sessions_field( string $id, string $name, $value, bool $can, bool $error ): string {
+	private static function sessions_field( string $id, string $name, $value, bool $can, bool $error, float $online = 0.0 ): string {
 		$rows = array_values( array_filter( is_array( $value ) ? $value : array(), 'is_array' ) );
 		if ( $can ) {
 			$rows[] = array();
@@ -703,7 +706,7 @@ final class Editor {
 			$out .= '<td class="text-end">' . ( $can ? '<button type="button" class="btn btn-sm btn-outline-secondary" data-fmc-session-remove aria-label="Quitar esta sesión" title="Quitar esta sesión">×</button>' : '' ) . '</td></tr>';
 			return $out;
 		};
-		$out      = '<div class="fmc-sessions' . ( $error ? ' is-invalid' : '' ) . '" id="' . esc_attr( $id ) . '" role="group" aria-labelledby="' . esc_attr( $id ) . '-label" data-fmc-sessions data-fmc-next="' . count( $rows ) . '">';
+		$out      = '<div class="fmc-sessions' . ( $error ? ' is-invalid' : '' ) . '" id="' . esc_attr( $id ) . '" role="group" aria-labelledby="' . esc_attr( $id ) . '-label" data-fmc-sessions data-fmc-next="' . count( $rows ) . '" data-fmc-online="' . esc_attr( (string) ( $online + 0 ) ) . '">';
 		if ( ! $rows ) {
 			return $out . '<p class="small text-secondary mb-0">Sin sesiones.</p></div>';
 		}
@@ -717,8 +720,23 @@ final class Editor {
 			$out .= '<button type="button" class="btn btn-sm btn-outline-primary" data-fmc-session-add>+ Añadir sesión</button> ';
 		}
 		$hours = Sessions::hours( Sessions::clean( $value ) );
-		$out  .= '<span class="small text-secondary ms-2">Total: <strong data-fmc-sessions-total>' . esc_html( ( $hours + 0 ) . ' h' ) . '</strong></span>';
+		$out  .= '<span class="small text-secondary ms-2">Total: <strong data-fmc-sessions-total>' . esc_html( ( $hours + 0 ) . ' h' ) . '</strong>';
+		// Las horas en línea de un curso mixto no son una sesión: vienen del
+		// diseño y ya cuentan en las de la acción. Se dicen aquí para que nadie
+		// se invente una sesión para ellas (lo mismo pinta `updateSessions()`).
+		$out .= '<span data-fmc-sessions-online' . ( $online > 0 ? '' : ' hidden' ) . '>' . esc_html( self::online_note( $hours, $online ) ) . '</span></span>';
 		return $out . '</div>';
+	}
+
+	/**
+	 * What the online hours add to the sessions: «+ 3 h en línea = 12 h».
+	 *
+	 * @param float $hours  Hours of the sessions.
+	 * @param float $online Online hours of the design.
+	 * @return string
+	 */
+	private static function online_note( float $hours, float $online ): string {
+		return $online > 0 ? ' + ' . ( $online + 0 ) . ' h en línea = ' . ( round( $hours + $online, 2 ) + 0 ) . ' h. Las horas en línea vienen del diseño: no se apuntan como sesión.' : '';
 	}
 
 	/**
