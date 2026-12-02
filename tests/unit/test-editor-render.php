@@ -877,6 +877,38 @@ class Test_Editor_Render extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Las horas en línea de un diseño mixto se suman a las sesiones, sin ser
+	 * una: se dicen junto al total para que nadie se invente una sesión.
+	 */
+	public function test_the_sessions_tell_the_online_hours_of_the_design() {
+		$curator = $this->as_role( 'fmc_curator' );
+		$design  = $this->post( PostTypes::DESIGN, $curator );
+		update_post_meta( $design, D::HOURS_ONSITE, 9 );
+		update_post_meta( $design, D::HOURS_ONLINE, 3 );
+		$action = $this->post( PostTypes::ACTION, $curator );
+		update_post_meta( $action, A::DESIGN_ID, $design );
+		update_post_meta(
+			$action,
+			A::SESSIONS,
+			array(
+				array(
+					'day'  => '2027-01-19',
+					'from' => '16:00',
+					'to'   => '19:00',
+				),
+			)
+		);
+
+		$body = $this->screen_of( $action )['body'];
+		$this->assertCount( 1, $this->find( $body, '//div[@data-fmc-sessions][@data-fmc-online="3"]' ) );
+		$this->assertStringContainsString( '+ 3 h en línea = 6 h. Las horas en línea vienen del diseño', $body );
+		$this->assertCount( 1, $this->find( $body, '//option[@value="' . $design . '"][@data-fmc-online="3"]' ) );
+
+		update_post_meta( $design, D::HOURS_ONLINE, 0 );
+		$this->assertCount( 1, $this->find( $this->screen_of( $action )['body'], '//span[@data-fmc-sessions-online][@hidden]' ), 'presencial: no se dice nada' );
+	}
+
+	/**
 	 * Al elegir ponentes: su isla, lo que han dado, una estrella si se les
 	 * recomienda para el diseño de la acción, y estos primero; quien no está
 	 * disponible, al final y marcado, pero se puede elegir.

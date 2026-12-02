@@ -426,6 +426,25 @@ describe( 'las sesiones de una acción', () => {
 		expect( total() ).toBe( '0 h' );
 		detach();
 	} );
+
+	it( 'suma las horas en línea del diseño, que no son una sesión, y las cambia con el diseño', async () => {
+		document.body.innerHTML = '<form><select name="f[fmc_design_id]"><option value="1" data-fmc-online="3" selected>Mixto</option><option value="2" data-fmc-online="0">Presencial</option></select>'
+			+ '<div data-fmc-sessions data-fmc-next="1" data-fmc-online="3"><table><tbody>' + row( 0, '2027-03-20', '16:00', '19:00' ) + '</tbody></table><strong data-fmc-sessions-total>3 h</strong><span data-fmc-sessions-online></span></div></form>';
+		await load();
+		const box = document.querySelector( '[data-fmc-sessions]' );
+		const note = box.querySelector( '[data-fmc-sessions-online]' );
+
+		box.querySelector( 'input[name$="[to]"]' ).dispatchEvent( new Event( 'input', { bubbles: true } ) );
+		expect( note.hidden ).toBe( false );
+		expect( note.textContent ).toBe( ' + 3 h en línea = 6 h. Las horas en línea vienen del diseño: no se apuntan como sesión.' );
+
+		const design = document.querySelector( 'select' );
+		design.value = '2';
+		design.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		expect( box.dataset.fmcOnline ).toBe( '0' );
+		expect( note.hidden ).toBe( true );
+		detach();
+	} );
 } );
 
 describe( 'el panel lateral', () => {
