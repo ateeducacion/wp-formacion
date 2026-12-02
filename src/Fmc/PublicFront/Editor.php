@@ -1230,8 +1230,10 @@ final class Editor {
 			if ( get_post_meta( $p->ID, S::UNAVAILABLE, true ) ) {
 				$off[ $p->ID ] = true;
 			}
-			$details       = array_filter( array( Lists::terms( $p->ID, Taxonomies::ZONE ), $given ? Screen::counted( $given, 'acción', 'acciones' ) : '', isset( $off[ $p->ID ] ) ? 'No disponible' : '' ) );
-			$out[ $p->ID ] = ( isset( $recommended[ $p->ID ] ) ? '★ ' : '' ) . get_the_title( $p ) . ( $details ? ' · ' . implode( ' · ', $details ) : '' );
+			$details = array_filter( array( Lists::terms( $p->ID, Taxonomies::ZONE ), $given ? Screen::counted( $given, 'acción', 'acciones' ) : '', isset( $off[ $p->ID ] ) ? 'No disponible' : '' ) );
+			// El documento, a medias: distingue a dos que se llaman igual.
+			$doc           = S::masked_id( (string) get_post_meta( $p->ID, S::ID_NUMBER, true ), $p->ID );
+			$out[ $p->ID ] = ( isset( $recommended[ $p->ID ] ) ? '★ ' : '' ) . get_the_title( $p ) . ( '' !== $doc ? ' · ' . $doc : '' ) . ( $details ? ' · ' . implode( ' · ', $details ) : '' );
 		}
 		// Los recomendados, primero; los que no están disponibles, al final.
 		uksort(
@@ -1263,6 +1265,7 @@ final class Editor {
 		$given = (int) ( $stats[ $speaker ]['actions'] ?? 0 );
 		$data  = array(
 			'name'  => get_the_title( $speaker ),
+			'doc'   => S::masked_id( (string) get_post_meta( $speaker, S::ID_NUMBER, true ), $speaker ),
 			'zone'  => Lists::terms( $speaker, Taxonomies::ZONE ),
 			'role'  => S::PROFESSIONS[ (string) get_post_meta( $speaker, S::PROFESSION, true ) ] ?? '',
 			'given' => $given ? Screen::counted( $given, 'acción', 'acciones' ) : '',

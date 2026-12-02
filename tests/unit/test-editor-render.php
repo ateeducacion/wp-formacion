@@ -909,6 +909,13 @@ class Test_Editor_Render extends WP_UnitTestCase {
 		$this->assertCount( 1, $this->find( $body, '//option[@value="' . $bea . '"][@data-fmc-off="1"][@data-fmc-note="De baja hasta junio"]' ) );
 		$this->assertCount( 1, $this->find( $body, '//option[@value="' . $ana . '"][@data-fmc-name="Ana"][@data-fmc-zone="Norte"][@data-fmc-given="1 acción"]' ) );
 		$this->assertCount( 0, $this->find( $body, '//option[@value="' . $ana . '"][@data-fmc-off or @data-fmc-note or @data-fmc-for]' ) );
+
+		// Con documento, sale con tres asteriscos, y entero en ningún sitio.
+		update_post_meta( $ana, SpeakerMetaKeys::ID_NUMBER, '12345678Z' );
+		$doc  = SpeakerMetaKeys::masked_id( '12345678Z', $ana );
+		$body = $this->screen_of( $action )['body'];
+		$this->assertCount( 1, $this->find( $body, '//option[@value="' . $ana . '"][@data-fmc-doc="' . $doc . '"][.="Ana · ' . $doc . ' · Norte · 1 acción"]' ) );
+		$this->assertStringNotContainsString( '12345678Z', $body );
 	}
 
 	/**

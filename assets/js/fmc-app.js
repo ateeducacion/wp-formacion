@@ -81,6 +81,8 @@
 		return {
 			set: set,
 			name: escape( set.fmcName || data.text.replace( /^★ /, '' ) ),
+			// El documento, con tres asteriscos: distingue a dos que se llaman igual.
+			doc: set.fmcDoc ? ' <span class="small text-secondary fmc-doc">' + escape( set.fmcDoc ) + '</span>' : '',
 			star: recommended ? '<i class="bi bi-star-fill fmc-star" title="Recomendado para este diseño" aria-label="Recomendado"></i> ' : '',
 			tags: ( recommended ? ' <span class="badge fmc-rec">Recomendado</span>' : '' ) + ( set.fmcOff ? ' <span class="badge text-bg-secondary">No disponible</span>' : '' ),
 			note: set.fmcNote ? ' <i class="bi bi-chat-left-text fmc-note-icon" data-bs-toggle="tooltip" title="' + escape( set.fmcNote ) + '" aria-label="' + escape( 'Observaciones: ' + set.fmcNote ) + '"></i>' : '',
@@ -90,14 +92,14 @@
 
 	function speakerHtml( data, escape ) {
 		const p = speakerParts( data, escape );
-		return '<div class="fmc-person' + ( p.set.fmcOff ? ' fmc-off' : '' ) + '"><div>' + p.star + '<strong>' + p.name + '</strong>' + p.tags + p.note + '</div>'
+		return '<div class="fmc-person' + ( p.set.fmcOff ? ' fmc-off' : '' ) + '"><div>' + p.star + '<strong>' + p.name + '</strong>' + p.doc + p.tags + p.note + '</div>'
 			+ ( p.facts ? '<div class="small text-secondary">' + p.facts + '</div>' : '' ) + '</div>';
 	}
 
 	// El elegido, en la caja: solo la estrella, el nombre y el bocadillo.
 	function speakerItem( data, escape ) {
 		const p = speakerParts( data, escape );
-		return '<div' + ( p.set.fmcOff ? ' class="fmc-off"' : '' ) + '>' + p.star + p.name + p.note + '</div>';
+		return '<div' + ( p.set.fmcOff ? ' class="fmc-off"' : '' ) + '>' + p.star + p.name + p.doc + p.note + '</div>';
 	}
 
 	// Un término con lo que significa: el nombre, y al pasar por él, su

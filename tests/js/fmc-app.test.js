@@ -1046,6 +1046,11 @@ describe( 'los ponentes de la acción', () => {
 		expect( off ).toContain( 'data-bs-toggle="tooltip" title="De baja &lt;hasta&gt; junio"' );
 
 		expect( window.fmcApp.speakerItem( { text: '★ Zoe · Norte', $option: zoe }, escape ) ).toMatch( /^<div><i class="bi bi-star-fill fmc-star"[^>]*><\/i> Zoe<\/div>$/ );
+
+		// El documento, con sus asteriscos, junto al nombre: en la lista y en el elegido.
+		ana.dataset.fmcDoc = '1*34*6*8Z';
+		expect( window.fmcApp.speakerHtml( { text: 'Ana', $option: ana }, escape ) ).toBe( '<div class="fmc-person"><div><strong>Ana</strong> <span class="small text-secondary fmc-doc">1*34*6*8Z</span></div></div>' );
+		expect( window.fmcApp.speakerItem( { text: 'Ana', $option: ana }, escape ) ).toBe( '<div>Ana <span class="small text-secondary fmc-doc">1*34*6*8Z</span></div>' );
 	} );
 
 	it( 'Tom Select pinta así solo el selector de ponentes', async () => {
