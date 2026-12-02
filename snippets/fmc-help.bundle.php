@@ -167,7 +167,7 @@ if ( ! function_exists( 'fmc_help_html' ) ) {
 	<p>Los ponentes son un <strong>directorio compartido</strong>: cualquier asesoría puede dar de alta a alguien y poner al día cualquier ficha.</p>
 	<ol>
 		<li>En <strong>Ponentes</strong>, busca por el nombre o filtra por isla o zona antes de dar de alta a nadie: puede que ya esté.</li>
-		<li>Si no está, pulsa <strong>+ Añadir ponente</strong>, rellena su ficha y guarda. Ya se puede elegir al agendar.</li>
+		<li>Si no está, pulsa <strong>+ Añadir ponente</strong>, rellena su ficha —el nombre, los apellidos, el correo y el <strong>documento de identidad</strong> son obligatorios— y guarda. Ya se puede elegir al agendar.</li>
 		<li>En «Ha impartido» ves cuántas acciones y horas lleva; en «Recomendado para», los diseños para los que se le propone.</li>
 		<li>Si alguien no puede dar formación por un tiempo, marca «No disponible» en su ficha: sigue en el directorio, pero sale en gris al elegir.</li>
 	</ol>

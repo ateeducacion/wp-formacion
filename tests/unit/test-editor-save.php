@@ -461,6 +461,10 @@ class Test_Editor_Save extends WP_UnitTestCase {
 		$again = Editor::apply( PostTypes::SPEAKER, 0, array( S::FIRST_NAME => 'Otra' ) + $fields, '', 0 );
 		$this->assertSame( 'invalid', $again['outcome'] );
 		$this->assertArrayHasKey( S::ID_NUMBER, $again['errors'] );
+
+		$without = Editor::apply( PostTypes::SPEAKER, 0, array( S::ID_NUMBER => '' ) + $fields, '', 0 );
+		$this->assertSame( 'invalid', $without['outcome'], 'el documento es obligatorio' );
+		$this->assertArrayHasKey( S::ID_NUMBER, $without['errors'] );
 	}
 
 	/**
@@ -803,6 +807,7 @@ class Test_Editor_Save extends WP_UnitTestCase {
 					S::FIRST_NAME => 'Luis',
 					S::LAST_NAME  => "O'Neill",
 					S::EMAIL      => 'luis@example.org',
+					S::ID_NUMBER  => '11111111H',
 				),
 			)
 		);
@@ -853,6 +858,7 @@ class Test_Editor_Save extends WP_UnitTestCase {
 					S::FIRST_NAME => 'Luis',
 					S::LAST_NAME  => 'Gómez',
 					S::EMAIL      => 'luis@example.org',
+					S::ID_NUMBER  => '22222222J',
 				),
 			),
 			wp_create_nonce( Editor::nonce_action( PostTypes::SPEAKER, 5 ) )
@@ -909,6 +915,7 @@ class Test_Editor_Save extends WP_UnitTestCase {
 			S::FIRST_NAME  => 'Ana',
 			S::LAST_NAME   => 'Pérez',
 			S::EMAIL       => 'ana@example.org',
+			S::ID_NUMBER   => '33333333P',
 			S::RECOMMENDED => array( (string) $final, (string) $draft, (string) $old, (string) $other ),
 		);
 		$this->assertSame( 'saved', Editor::apply( PostTypes::SPEAKER, $speaker, $fields, '', 0 )['outcome'] );

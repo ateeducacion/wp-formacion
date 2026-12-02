@@ -467,10 +467,13 @@ final class Fields {
 						'col'   => 6,
 						'req'   => true,
 					),
+					// Obligatorio: lo pide el servicio de perfeccionamiento para
+					// la formación, y distingue a dos ponentes que se llaman igual.
 					S::ID_NUMBER   => array(
 						'label' => 'Documento de identidad',
 						'w'     => 'text',
 						'col'   => 4,
+						'req'   => true,
 					),
 					S::PHONE       => array(
 						'label' => 'Teléfono',
