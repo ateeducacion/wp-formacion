@@ -255,6 +255,27 @@ class Test_Meta extends WP_UnitTestCase {
 	}
 
 	/**
+	 * El documento, con tres asteriscos por el medio: siempre el primer número
+	 * y la letra, y los mismos sitios para el mismo ponente.
+	 */
+	public function test_an_id_number_is_masked_with_three_stars() {
+		$masked = SpeakerMetaKeys::masked_id( '12345678Z', 7 );
+		$this->assertSame( 3, substr_count( $masked, '*' ) );
+		$this->assertMatchesRegularExpression( '/^1[0-9*]{7}Z$/', $masked );
+		$this->assertSame( $masked, SpeakerMetaKeys::masked_id( '12345678-z', 7 ), 'fijo para cada ponente, se escriba como se escriba' );
+
+		$places = array();
+		foreach ( range( 1, 20 ) as $seed ) {
+			$places[ SpeakerMetaKeys::masked_id( '12345678Z', $seed ) ] = true;
+		}
+		$this->assertGreaterThan( 1, count( $places ), 'de un ponente a otro, cambian de sitio' );
+
+		$this->assertMatchesRegularExpression( '/^X1[0-9*]{6}L$/', SpeakerMetaKeys::masked_id( 'X1234567L', 7 ), 'el NIE deja su letra inicial' );
+		$this->assertSame( '', SpeakerMetaKeys::masked_id( '', 7 ) );
+		$this->assertSame( '1*3', SpeakerMetaKeys::masked_id( '123', 7 ), 'uno corto esconde lo que puede' );
+	}
+
+	/**
 	 * Las metas se registran en `init`, después de los tipos.
 	 */
 	public function test_register_hooks_the_meta_after_the_post_types() {

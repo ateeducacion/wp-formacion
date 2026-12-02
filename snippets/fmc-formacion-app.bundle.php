@@ -644,6 +644,39 @@ final class SpeakerMetaKeys {
 
 
 
+
+
+
+
+
+
+
+
+	public static function masked_id( string $number, int $seed ): string {
+		$chars = str_split( strtoupper( (string) preg_replace( '/[\s.\-]+/', '', $number ) ) );
+		if ( count( $chars ) < 3 ) {
+			return '';
+		}
+		$first  = ctype_alpha( $chars[0] ) ? 2 : 1;
+		$middle = range( $first, count( $chars ) - 2 );
+		if ( ! $middle || $first > count( $chars ) - 2 ) {
+			return implode( '', $chars );
+		}
+		usort(
+			$middle,
+			static fn( int $a, int $b ): int => crc32( $seed . ':' . $a ) <=> crc32( $seed . ':' . $b )
+		);
+		foreach ( array_slice( $middle, 0, 3 ) as $i ) {
+			$chars[ $i ] = '*';
+		}
+		return implode( '', $chars );
+	}
+
+
+
+
+
+
 	public static function map(): array {
 		return array(
 			self::FIRST_NAME   => MetaTypes::STRING,
@@ -9241,8 +9274,10 @@ final class Editor {
 			if ( get_post_meta( $p->ID, S::UNAVAILABLE, true ) ) {
 				$off[ $p->ID ] = true;
 			}
-			$details       = array_filter( array( Lists::terms( $p->ID, Taxonomies::ZONE ), $given ? Screen::counted( $given, 'acción', 'acciones' ) : '', isset( $off[ $p->ID ] ) ? 'No disponible' : '' ) );
-			$out[ $p->ID ] = ( isset( $recommended[ $p->ID ] ) ? '★ ' : '' ) . get_the_title( $p ) . ( $details ? ' · ' . implode( ' · ', $details ) : '' );
+			$details = array_filter( array( Lists::terms( $p->ID, Taxonomies::ZONE ), $given ? Screen::counted( $given, 'acción', 'acciones' ) : '', isset( $off[ $p->ID ] ) ? 'No disponible' : '' ) );
+
+			$doc           = S::masked_id( (string) get_post_meta( $p->ID, S::ID_NUMBER, true ), $p->ID );
+			$out[ $p->ID ] = ( isset( $recommended[ $p->ID ] ) ? '★ ' : '' ) . get_the_title( $p ) . ( '' !== $doc ? ' · ' . $doc : '' ) . ( $details ? ' · ' . implode( ' · ', $details ) : '' );
 		}
 
 		uksort(
@@ -9274,6 +9309,7 @@ final class Editor {
 		$given = (int) ( $stats[ $speaker ]['actions'] ?? 0 );
 		$data  = array(
 			'name'  => get_the_title( $speaker ),
+			'doc'   => S::masked_id( (string) get_post_meta( $speaker, S::ID_NUMBER, true ), $speaker ),
 			'zone'  => Lists::terms( $speaker, Taxonomies::ZONE ),
 			'role'  => S::PROFESSIONS[ (string) get_post_meta( $speaker, S::PROFESSION, true ) ] ?? '',
 			'given' => $given ? Screen::counted( $given, 'acción', 'acciones' ) : '',
@@ -12292,6 +12328,8 @@ body.has-panel { overflow: hidden; }
 		return {
 			set: set,
 			name: escape( set.fmcName || data.text.replace( /^★ /, \'\' ) ),
+			// El documento, con tres asteriscos: distingue a dos que se llaman igual.
+			doc: set.fmcDoc ? \' <span class="small text-secondary fmc-doc">\' + escape( set.fmcDoc ) + \'</span>\' : \'\',
 			star: recommended ? \'<i class="bi bi-star-fill fmc-star" title="Recomendado para este diseño" aria-label="Recomendado"></i> \' : \'\',
 			tags: ( recommended ? \' <span class="badge fmc-rec">Recomendado</span>\' : \'\' ) + ( set.fmcOff ? \' <span class="badge text-bg-secondary">No disponible</span>\' : \'\' ),
 			note: set.fmcNote ? \' <i class="bi bi-chat-left-text fmc-note-icon" data-bs-toggle="tooltip" title="\' + escape( set.fmcNote ) + \'" aria-label="\' + escape( \'Observaciones: \' + set.fmcNote ) + \'"></i>\' : \'\',
@@ -12301,14 +12339,14 @@ body.has-panel { overflow: hidden; }
 
 	function speakerHtml( data, escape ) {
 		const p = speakerParts( data, escape );
-		return \'<div class="fmc-person\' + ( p.set.fmcOff ? \' fmc-off\' : \'\' ) + \'"><div>\' + p.star + \'<strong>\' + p.name + \'</strong>\' + p.tags + p.note + \'</div>\'
+		return \'<div class="fmc-person\' + ( p.set.fmcOff ? \' fmc-off\' : \'\' ) + \'"><div>\' + p.star + \'<strong>\' + p.name + \'</strong>\' + p.doc + p.tags + p.note + \'</div>\'
 			+ ( p.facts ? \'<div class="small text-secondary">\' + p.facts + \'</div>\' : \'\' ) + \'</div>\';
 	}
 
 	// El elegido, en la caja: solo la estrella, el nombre y el bocadillo.
 	function speakerItem( data, escape ) {
 		const p = speakerParts( data, escape );
-		return \'<div\' + ( p.set.fmcOff ? \' class="fmc-off"\' : \'\' ) + \'>\' + p.star + p.name + p.note + \'</div>\';
+		return \'<div\' + ( p.set.fmcOff ? \' class="fmc-off"\' : \'\' ) + \'>\' + p.star + p.name + p.doc + p.note + \'</div>\';
 	}
 
 	// Un término con lo que significa: el nombre, y al pasar por él, su

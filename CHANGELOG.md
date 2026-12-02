@@ -19,6 +19,7 @@ en el sitio de destino se hace después.
 - **La asesoría sigue editando la acción que ha entregado** hasta que el servicio de perfeccionamiento le pone el expediente; desde entonces, los cambios van por incidencia, como antes. Estos cambios no dejan registro ni avisan a nadie (ADR-0020, adenda)
 - **La asesoría manda a la papelera su acción en borrador**, con el icono de la papelera a la derecha de «Guardar borrador» y «Entregar», o desde su fila, y con confirmación. La entregada se sigue cancelando con una incidencia
 - **El documento de identidad del ponente es obligatorio**. Quien edite un ponente que no lo tiene tendrá que rellenarlo para poder guardar
+- **Al elegir ponente se ve su documento de identidad con tres asteriscos**, para distinguir a dos que se llaman igual: siempre el primer número y la letra. Los asteriscos van siempre en los mismos sitios para cada ponente, y el documento entero no llega a la pantalla
 
 ## [1.0.3] — 2026-11-27
 

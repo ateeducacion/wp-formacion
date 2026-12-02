@@ -55,6 +55,39 @@ final class SpeakerMetaKeys {
 	public const TRASHED_AT   = 'fmc_trashed_at';
 
 	/**
+	 * An identity document with three characters hidden, to tell people apart.
+	 *
+	 * Al elegir ponente se ve el documento con tres asteriscos por el medio,
+	 * para distinguir a dos que se llaman igual sin enseñarlo entero. Siempre
+	 * se ven el primer número y la letra final (en un NIE, también la letra
+	 * inicial). Los asteriscos van en sitios al azar, pero fijos para cada
+	 * ponente: si cambiaran en cada carga, recargar destaparía el documento.
+	 *
+	 * @param string $number Identity document as stored.
+	 * @param int    $seed   What fixes the hidden places: the speaker ID.
+	 * @return string
+	 */
+	public static function masked_id( string $number, int $seed ): string {
+		$chars = str_split( strtoupper( (string) preg_replace( '/[\s.\-]+/', '', $number ) ) );
+		if ( count( $chars ) < 3 ) {
+			return '';
+		}
+		$first  = ctype_alpha( $chars[0] ) ? 2 : 1;
+		$middle = range( $first, count( $chars ) - 2 );
+		if ( ! $middle || $first > count( $chars ) - 2 ) {
+			return implode( '', $chars );
+		}
+		usort(
+			$middle,
+			static fn( int $a, int $b ): int => crc32( $seed . ':' . $a ) <=> crc32( $seed . ':' . $b )
+		);
+		foreach ( array_slice( $middle, 0, 3 ) as $i ) {
+			$chars[ $i ] = '*';
+		}
+		return implode( '', $chars );
+	}
+
+	/**
 	 * Every key with its value type.
 	 *
 	 * @return array<string, string>
