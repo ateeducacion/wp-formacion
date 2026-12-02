@@ -364,6 +364,48 @@ class Test_Screen extends WP_UnitTestCase {
 	}
 
 	/**
+	 * La asesoría manda a la papelera su acción en borrador; la entregada, no.
+	 */
+	public function test_an_adviser_trashes_a_draft_action_but_not_a_delivered_one() {
+		$adviser   = $this->as_role( 'fmc_adviser' );
+		$draft     = self::factory()->post->create(
+			array(
+				'post_type'   => PostTypes::ACTION,
+				'post_status' => 'draft',
+				'post_author' => $adviser,
+			)
+		);
+		$delivered = self::factory()->post->create(
+			array(
+				'post_type'   => PostTypes::ACTION,
+				'post_author' => $adviser,
+			)
+		);
+
+		$this->visit();
+		$_POST['fmc_delete']    = (string) $draft;
+		$_REQUEST['_fmc_nonce'] = wp_create_nonce( 'fmc_delete_' . $draft );
+		$this->assertSame( 'trashed', $this->redirect_query()[ Screen::ARG_NOTICE ] ?? '' );
+		$this->assertSame( 'trash', get_post_status( $draft ) );
+
+		$this->visit();
+		$_POST['fmc_delete']    = (string) $delivered;
+		$_REQUEST['_fmc_nonce'] = wp_create_nonce( 'fmc_delete_' . $delivered );
+		$this->assertSame( 'denied', $this->redirect_query()[ Screen::ARG_NOTICE ] ?? '' );
+		$this->assertSame( 'publish', get_post_status( $delivered ) );
+
+		// La de otra asesoría, de otro centro, tampoco.
+		$other = self::factory()->post->create(
+			array(
+				'post_type'   => PostTypes::ACTION,
+				'post_status' => 'draft',
+				'post_author' => self::factory()->user->create( array( 'role' => 'fmc_adviser' ) ),
+			)
+		);
+		$this->assertFalse( Screen::can_delete( get_post( $other ) ) );
+	}
+
+	/**
 	 * La coordinación puede borrar por capacidad, pero borrar es solo de la administración.
 	 */
 	public function test_only_administration_may_delete() {

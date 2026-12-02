@@ -305,11 +305,20 @@ class Test_Editor_Render extends WP_UnitTestCase {
 		);
 		$this->assertStringContainsString( 'podrá cambiarla hasta que el servicio de perfeccionamiento le ponga el expediente', $body );
 
+		// En borrador, la papelera va a la derecha de la barra y envía su propio
+		// formulario, que pide confirmación.
+		$trash = $this->find( $body, '//div[contains(@class,"fmc-savebar")]/button[@form="fmc-borrar-' . $action . '"]' );
+		$this->assertSame( 1, $trash->length );
+		$this->assertStringContainsString( 'bi-trash3', $body );
+		$this->assertSame( 1, $this->find( $body, '//form[@id="fmc-borrar-' . $action . '"][@data-fmc-confirm]/input[@name="fmc_delete"]' )->length );
+		$this->assertStringNotContainsString( '>Borrar</button>', $this->screen_of( $action )['actions'], 'no se repite arriba' );
+
 		// Entregada, la asesoría la sigue guardando (adenda de ADR-0020).
 		wp_publish_post( $action );
 		$screen = $this->screen_of( $action );
 		$this->assertFalse( $this->disabled( $screen['body'], A::VIDEOCONFERENCE ) );
 		$this->assertSame( array( 'Guardar' => '' ), $this->buttons( $screen['body'] ) );
+		$this->assertStringNotContainsString( 'fmc-borrar-', $screen['body'], 'entregada no va a la papelera' );
 
 		// Hasta que tiene expediente: entonces, por incidencia.
 		update_post_meta( $action, A::FILE_NUMBER, 'EXP-1' );
