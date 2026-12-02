@@ -576,13 +576,18 @@ final class Screen {
 	 *
 	 * Borrar es de administración. Los ponentes, además, los puede dar de baja
 	 * quien los gestiona, con motivo: es como se atiende a quien pide que se
-	 * borren sus datos (ADR-0011).
+	 * borren sus datos (ADR-0011). Y una acción en borrador la manda a la
+	 * papelera quien la puede borrar: su asesoría y su centro. La entregada
+	 * no: se cancela con una incidencia.
 	 *
 	 * @param \WP_Post $post Post.
 	 * @return bool
 	 */
 	public static function can_delete( \WP_Post $post ): bool {
 		if ( PostTypes::SPEAKER === $post->post_type && 'trash' !== $post->post_status ) {
+			return current_user_can( 'delete_post', $post->ID );
+		}
+		if ( PostTypes::ACTION === $post->post_type && 'draft' === $post->post_status ) {
 			return current_user_can( 'delete_post', $post->ID );
 		}
 		return current_user_can( 'manage_options' ) && current_user_can( 'delete_post', $post->ID );
@@ -624,18 +629,30 @@ final class Screen {
 	 * @param \WP_Post $post Post.
 	 * @param string   $size Extra button class.
 	 * @param bool     $icon Whether the button is the trash icon, as in the rows.
+	 * @param string   $id   Form ID; with one the form has no button: `trash_icon()` sends it.
 	 * @return string
 	 */
-	public static function delete_form( \WP_Post $post, string $size = '', bool $icon = false ): string {
+	public static function delete_form( \WP_Post $post, string $size = '', bool $icon = false, string $id = '' ): string {
 		$title = get_the_title( $post );
 		// Desde el panel lateral, borrar es un envío normal: recarga la página entera.
-		return '<form class="d-inline" method="post" action="' . esc_url( home_url( '/' ) ) . '" data-fmc-confirm="' . esc_attr( '¿Enviar «' . $title . '» a la papelera?' ) . '" data-fmc-confirm-text="Dejará de verse en el aplicativo. Se puede recuperar desde el escritorio." data-fmc-confirm-button="Enviar a la papelera">'
+		return '<form class="d-inline"' . ( '' !== $id ? ' id="' . esc_attr( $id ) . '"' : '' ) . ' method="post" action="' . esc_url( home_url( '/' ) ) . '" data-fmc-confirm="' . esc_attr( '¿Enviar «' . $title . '» a la papelera?' ) . '" data-fmc-confirm-text="Dejará de verse en el aplicativo. Se puede recuperar desde el escritorio." data-fmc-confirm-button="Enviar a la papelera">'
 			. wp_nonce_field( 'fmc_delete_' . $post->ID, '_fmc_nonce', true, false )
 			. '<input type="hidden" name="fmc_delete" value="' . esc_attr( (string) $post->ID ) . '">'
-			. ( $icon
+			. ( '' !== $id ? '' : ( $icon
 				? '<button class="btn btn-outline-danger fmc-icon ' . esc_attr( $size ) . '" type="submit" title="Borrar" aria-label="' . esc_attr( 'Borrar «' . $title . '»' ) . '"><i class="bi bi-trash3" aria-hidden="true"></i></button>'
-				: '<button class="btn btn-outline-danger ' . esc_attr( $size ) . '" type="submit">Borrar</button>' )
+				: '<button class="btn btn-outline-danger ' . esc_attr( $size ) . '" type="submit">Borrar</button>' ) )
 			. '</form>';
+	}
+
+	/**
+	 * The trash icon of a save bar: it sends the `delete_form()` with that ID.
+	 *
+	 * @param \WP_Post $post Post.
+	 * @param string   $form Form ID.
+	 * @return string
+	 */
+	public static function trash_icon( \WP_Post $post, string $form ): string {
+		return '<button class="btn btn-outline-danger fmc-icon ms-auto" type="submit" form="' . esc_attr( $form ) . '" title="Enviar a la papelera" aria-label="' . esc_attr( 'Enviar «' . get_the_title( $post ) . '» a la papelera' ) . '"><i class="bi bi-trash3" aria-hidden="true"></i></button>';
 	}
 
 	/**

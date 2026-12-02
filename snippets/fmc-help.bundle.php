@@ -159,6 +159,7 @@ if ( ! function_exists( 'fmc_help_html' ) ) {
 		<figcaption>Las sesiones: una fila por sesión, y el total de horas debajo.</figcaption>
 	</figure>
 	<div class="alert alert-warning">Una acción <strong>entregada se puede seguir cambiando hasta que el servicio de perfeccionamiento le pone el expediente</strong>. Desde entonces, si algo cambia —las fechas, un ponente—, se deja en una incidencia.</div>
+	<p>Un <strong>borrador que ya no se va a impartir</strong> se quita con la papelera roja, a la derecha de «Guardar borrador» y «Entregar»: pide confirmación y deja de verse en el calendario. Una acción entregada no se borra: se cancela con una incidencia.</p>
 </section>
 
 <section id="ayuda-ponentes" class="fmc-help-section">

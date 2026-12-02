@@ -8303,8 +8303,11 @@ final class Editor {
 
 
 		$leave = PostTypes::SPEAKER === $type && $post && Screen::can_delete( $post );
+
+
+		$trash = self::trashes_draft( $type, $post ) ? 'fmc-borrar-' . $post->ID : '';
 		if ( $writable || $leave ) {
-			$body .= '<div class="fmc-savebar d-flex flex-wrap align-items-center gap-2">' . ( $writable ? self::buttons( $type, $post ) : '<span class="text-secondary">Esta ficha es de solo lectura.</span>' ) . ( $leave ? Screen::trash_button( $post ) : '' ) . '</div>';
+			$body .= '<div class="fmc-savebar d-flex flex-wrap align-items-center gap-2">' . ( $writable ? self::buttons( $type, $post ) : '<span class="text-secondary">Esta ficha es de solo lectura.</span>' ) . ( $leave ? Screen::trash_button( $post ) : '' ) . ( '' !== $trash ? Screen::trash_icon( $post, $trash ) : '' ) . '</div>';
 		} else {
 			$body .= '<p class="text-secondary">Esta ficha es de solo lectura.</p>';
 		}
@@ -8315,6 +8318,9 @@ final class Editor {
 		}
 		if ( $leave ) {
 			$body .= Screen::trash_form( $post );
+		}
+		if ( '' !== $trash ) {
+			$body .= Screen::delete_form( $post, '', false, $trash );
 		}
 
 		$badges = $post ? Lists::badge( $post ) : '';
@@ -8429,10 +8435,22 @@ final class Editor {
 			}
 		}
 
-		if ( PostTypes::SPEAKER !== $type && Screen::can_delete( $post ) ) {
+
+		if ( PostTypes::SPEAKER !== $type && ! self::trashes_draft( $type, $post ) && Screen::can_delete( $post ) ) {
 			$out .= Screen::delete_form( $post, 'btn-sm' );
 		}
 		return $out;
+	}
+
+
+
+
+
+
+
+
+	private static function trashes_draft( string $type, ?\WP_Post $post ): bool {
+		return PostTypes::ACTION === $type && $post && 'draft' === $post->post_status && Screen::can_delete( $post );
 	}
 
 
@@ -10775,8 +10793,13 @@ final class Screen {
 
 
 
+
+
 	public static function can_delete( \WP_Post $post ): bool {
 		if ( PostTypes::SPEAKER === $post->post_type && 'trash' !== $post->post_status ) {
+			return current_user_can( 'delete_post', $post->ID );
+		}
+		if ( PostTypes::ACTION === $post->post_type && 'draft' === $post->post_status ) {
 			return current_user_can( 'delete_post', $post->ID );
 		}
 		return current_user_can( 'manage_options' ) && current_user_can( 'delete_post', $post->ID );
@@ -10820,16 +10843,28 @@ final class Screen {
 
 
 
-	public static function delete_form( \WP_Post $post, string $size = '', bool $icon = false ): string {
+
+	public static function delete_form( \WP_Post $post, string $size = '', bool $icon = false, string $id = '' ): string {
 		$title = get_the_title( $post );
 
-		return '<form class="d-inline" method="post" action="' . esc_url( home_url( '/' ) ) . '" data-fmc-confirm="' . esc_attr( '¿Enviar «' . $title . '» a la papelera?' ) . '" data-fmc-confirm-text="Dejará de verse en el aplicativo. Se puede recuperar desde el escritorio." data-fmc-confirm-button="Enviar a la papelera">'
+		return '<form class="d-inline"' . ( '' !== $id ? ' id="' . esc_attr( $id ) . '"' : '' ) . ' method="post" action="' . esc_url( home_url( '/' ) ) . '" data-fmc-confirm="' . esc_attr( '¿Enviar «' . $title . '» a la papelera?' ) . '" data-fmc-confirm-text="Dejará de verse en el aplicativo. Se puede recuperar desde el escritorio." data-fmc-confirm-button="Enviar a la papelera">'
 			. wp_nonce_field( 'fmc_delete_' . $post->ID, '_fmc_nonce', true, false )
 			. '<input type="hidden" name="fmc_delete" value="' . esc_attr( (string) $post->ID ) . '">'
-			. ( $icon
+			. ( '' !== $id ? '' : ( $icon
 				? '<button class="btn btn-outline-danger fmc-icon ' . esc_attr( $size ) . '" type="submit" title="Borrar" aria-label="' . esc_attr( 'Borrar «' . $title . '»' ) . '"><i class="bi bi-trash3" aria-hidden="true"></i></button>'
-				: '<button class="btn btn-outline-danger ' . esc_attr( $size ) . '" type="submit">Borrar</button>' )
+				: '<button class="btn btn-outline-danger ' . esc_attr( $size ) . '" type="submit">Borrar</button>' ) )
 			. '</form>';
+	}
+
+
+
+
+
+
+
+
+	public static function trash_icon( \WP_Post $post, string $form ): string {
+		return '<button class="btn btn-outline-danger fmc-icon ms-auto" type="submit" form="' . esc_attr( $form ) . '" title="Enviar a la papelera" aria-label="' . esc_attr( 'Enviar «' . get_the_title( $post ) . '» a la papelera' ) . '"><i class="bi bi-trash3" aria-hidden="true"></i></button>';
 	}
 
 

@@ -295,8 +295,11 @@ final class Editor {
 		// lejos de «Guardar»; sale también en solo lectura, porque cualquier
 		// asesoría puede dar de baja la ficha de otra (ADR-0011).
 		$leave = PostTypes::SPEAKER === $type && $post && Screen::can_delete( $post );
+		// La acción en borrador va a la papelera desde la misma barra, con su
+		// icono a la derecha del todo.
+		$trash = self::trashes_draft( $type, $post ) ? 'fmc-borrar-' . $post->ID : '';
 		if ( $writable || $leave ) {
-			$body .= '<div class="fmc-savebar d-flex flex-wrap align-items-center gap-2">' . ( $writable ? self::buttons( $type, $post ) : '<span class="text-secondary">Esta ficha es de solo lectura.</span>' ) . ( $leave ? Screen::trash_button( $post ) : '' ) . '</div>';
+			$body .= '<div class="fmc-savebar d-flex flex-wrap align-items-center gap-2">' . ( $writable ? self::buttons( $type, $post ) : '<span class="text-secondary">Esta ficha es de solo lectura.</span>' ) . ( $leave ? Screen::trash_button( $post ) : '' ) . ( '' !== $trash ? Screen::trash_icon( $post, $trash ) : '' ) . '</div>';
 		} else {
 			$body .= '<p class="text-secondary">Esta ficha es de solo lectura.</p>';
 		}
@@ -307,6 +310,9 @@ final class Editor {
 		}
 		if ( $leave ) {
 			$body .= Screen::trash_form( $post );
+		}
+		if ( '' !== $trash ) {
+			$body .= Screen::delete_form( $post, '', false, $trash );
 		}
 
 		$badges = $post ? Lists::badge( $post ) : '';
@@ -420,11 +426,23 @@ final class Editor {
 				$out .= '<a class="btn btn-outline-primary btn-sm" href="' . esc_url( Catalogue::public_url( $post->ID ) ) . '" target="_blank" rel="noopener">Ver en el catálogo</a> ';
 			}
 		}
-		// El ponente se da de baja abajo, con su motivo.
-		if ( PostTypes::SPEAKER !== $type && Screen::can_delete( $post ) ) {
+		// El ponente se da de baja abajo, con su motivo; la acción en borrador
+		// va a la papelera desde la barra de guardar.
+		if ( PostTypes::SPEAKER !== $type && ! self::trashes_draft( $type, $post ) && Screen::can_delete( $post ) ) {
 			$out .= Screen::delete_form( $post, 'btn-sm' );
 		}
 		return $out;
+	}
+
+	/**
+	 * Whether the save bar carries the trash icon: an action in draft.
+	 *
+	 * @param string        $type Post type.
+	 * @param \WP_Post|null $post Post.
+	 * @return bool
+	 */
+	private static function trashes_draft( string $type, ?\WP_Post $post ): bool {
+		return PostTypes::ACTION === $type && $post && 'draft' === $post->post_status && Screen::can_delete( $post );
 	}
 
 	/**
