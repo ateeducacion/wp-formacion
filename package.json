@@ -1,6 +1,6 @@
 {
   "devDependencies": {
-    "@erseco/code-snippets-client": "0.2.0",
+    "@erseco/code-snippets-client": "0.2.1",
     "@vitest/coverage-v8": "^5.1.1",
     "@wordpress/env": "^12.2.0",
     "bootstrap": "5.3.9",
