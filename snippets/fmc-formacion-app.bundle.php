@@ -1677,7 +1677,6 @@ final class PostTypes {
 
 
 
-
 	public static function scope_actions( $caps, $cap, $user_id, $args ) {
 		if ( ! in_array( $cap, array( 'read_post', 'edit_post', 'delete_post' ), true ) || empty( $args[0] ) ) {
 			return $caps;
@@ -1693,6 +1692,32 @@ final class PostTypes {
 			static fn( $primitive ) => 'read_private_fmc_actions' === $primitive ? 'read' : str_replace( '_others_', '_', (string) $primitive ),
 			(array) $caps
 		);
+	}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	public static function lock_completed( $caps, $cap, $user_id, $args ) {
+		unset( $user_id );
+		if ( 'edit_post' !== $cap || empty( $args[0] ) ) {
+			return $caps;
+		}
+		$post = get_post( $args[0] );
+		if ( ! $post instanceof \WP_Post || self::ACTION !== $post->post_type || 'completed' !== ActionMetaKeys::delivery( $post ) ) {
+			return $caps;
+		}
+		$caps[] = 'edit_others_fmc_actions';
+		return array_values( array_unique( $caps ) );
 	}
 
 
@@ -1749,7 +1774,8 @@ final class PostTypes {
 		$all = array( 'edit', 'edit_others', 'edit_private', 'edit_published', 'publish', 'read_private', 'delete', 'delete_others', 'delete_private', 'delete_published' );
 		$own = array( 'edit', 'edit_published', 'publish', 'delete' );
 
-		$deliver = array( 'edit', 'publish', 'delete' );
+
+		$deliver = array( 'edit', 'edit_published', 'publish', 'delete' );
 
 		return array(
 			'administrator'        => array_fill_keys( array_keys( self::definitions() ), $all ),
@@ -1784,8 +1810,7 @@ final class PostTypes {
 	public static function revoked_caps(): array {
 		return array(
 
-
-			'fmc_adviser' => array( 'edit_fmc_designs', 'delete_fmc_designs', 'edit_published_fmc_actions' ),
+			'fmc_adviser' => array( 'edit_fmc_designs', 'delete_fmc_designs' ),
 
 			'fmc_curator' => array( self::CAP_SERVICE_FIELDS ),
 		);
@@ -8429,7 +8454,7 @@ final class Editor {
 		if ( PostTypes::ACTION === $type && ( ! $post || 'publish' !== $post->post_status ) && current_user_can( 'publish_fmc_actions' ) ) {
 			$owner = ! current_user_can( 'edit_others_fmc_actions' );
 			return $button( 'draft', 'Guardar borrador', 'btn-outline-primary' ) . $button( 'publish', 'Entregar', 'btn-primary' )
-				. ( $owner ? '<span class="form-text m-0">Una vez entregada no podrá cambiarla. Los cambios se comunican con una incidencia.</span>' : '' );
+				. ( $owner ? '<span class="form-text m-0">Entregada, podrá cambiarla hasta que el servicio de perfeccionamiento le ponga el expediente. Después, los cambios se comunican con una incidencia.</span>' : '' );
 		}
 		if ( PostTypes::DESIGN !== $type ) {
 			return $button( '', 'Guardar', 'btn-primary' );
@@ -11653,6 +11678,7 @@ final class App {
 		add_filter( 'map_meta_cap', array( PostTypes::class, 'hide_unfinished' ), 10, 4 );
 		add_filter( 'map_meta_cap', array( PostTypes::class, 'own_incidents' ), 10, 4 );
 		add_filter( 'map_meta_cap', array( PostTypes::class, 'scope_actions' ), 10, 4 );
+		add_filter( 'map_meta_cap', array( PostTypes::class, 'lock_completed' ), 10, 4 );
 
 		MetaRegistration::register();
 

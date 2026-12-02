@@ -14,6 +14,10 @@ en el sitio de destino se hace después.
 
 - **El catálogo público se filtra por programa**, por ejemplo para enseñar solo los cursos de un programa a los centros. El filtro sale si la instalación tiene algún programa
 
+### Cambiado
+
+- **La asesoría sigue editando la acción que ha entregado** hasta que el servicio de perfeccionamiento le pone el expediente; desde entonces, los cambios van por incidencia, como antes. Estos cambios no dejan registro ni avisan a nadie (ADR-0020, adenda)
+
 ## [1.0.3] — 2026-11-27
 
 ### Cambiado

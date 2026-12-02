@@ -160,3 +160,24 @@ Dos de las consecuencias neutras de arriba dejan de valer, por
 Y la acción entregada tiene un tercer estado, calculado: **completada**, cuando
 el servicio le ha puesto su expediente
 ([ADR-0030](ADR-0030-el-expediente-interno-lo-pone-el-aplicativo-y-la-accion-se-completa.md)).
+
+## Adenda — 2026-12-02: la asesoría edita lo entregado hasta que tiene expediente
+
+Las asesorías tienen que poder corregir lo que han entregado: la errata, la
+fecha o el ponente que cambian antes de que el servicio de perfeccionamiento
+tramite la acción. Pedirlo todo por incidencia las obligaba a reabrir cada
+acción a través de la administración.
+
+- La asesoría —y su centro, por la adenda de ADR-0022— **edita la acción
+  entregada mientras no tiene expediente**: `edit_published_fmc_actions` vuelve
+  al rol y sale de `PostTypes::revoked_caps()`.
+- **Completada, ya no**: `PostTypes::lock_completed()` pide
+  `edit_others_fmc_actions` para editar una acción con expediente, y entonces
+  los cambios vuelven a ir por incidencia. La coordinación y la administración
+  la siguen editando.
+- Borrarla, devolverla a borrador y el expediente siguen como estaban.
+
+Se acepta a sabiendas que **un cambio hecho así no deja registro ni avisa a
+nadie**: los campos de la acción son metas y WordPress no las guarda en las
+revisiones. Deja de valer la consecuencia positiva «lo entregado solo cambia
+por incidencia» hasta que la acción está completada.

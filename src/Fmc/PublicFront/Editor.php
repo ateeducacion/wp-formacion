@@ -441,12 +441,12 @@ final class Editor {
 		if ( PostTypes::INCIDENT === $type && ! $post ) {
 			return $button( 'publish', 'Enviar la incidencia', 'btn-primary' );
 		}
-		// La acción se guarda en borrador o se entrega; entregada, quien la
-		// entregó ya no la cambia: los cambios, por incidencia (ADR-0020).
+		// La acción se guarda en borrador o se entrega; entregada, se guarda
+		// tal cual hasta que tiene expediente (adenda de ADR-0020).
 		if ( PostTypes::ACTION === $type && ( ! $post || 'publish' !== $post->post_status ) && current_user_can( 'publish_fmc_actions' ) ) {
 			$owner = ! current_user_can( 'edit_others_fmc_actions' );
 			return $button( 'draft', 'Guardar borrador', 'btn-outline-primary' ) . $button( 'publish', 'Entregar', 'btn-primary' )
-				. ( $owner ? '<span class="form-text m-0">Una vez entregada no podrá cambiarla. Los cambios se comunican con una incidencia.</span>' : '' );
+				. ( $owner ? '<span class="form-text m-0">Entregada, podrá cambiarla hasta que el servicio de perfeccionamiento le ponga el expediente. Después, los cambios se comunican con una incidencia.</span>' : '' );
 		}
 		if ( PostTypes::DESIGN !== $type ) {
 			return $button( '', 'Guardar', 'btn-primary' );
