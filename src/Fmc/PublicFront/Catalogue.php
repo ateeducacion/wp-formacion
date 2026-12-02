@@ -200,11 +200,12 @@ final class Catalogue {
 		$page = max( 1, (int) Lists::arg( 'fmc_page' ) );
 		$q    = self::query(
 			array(
-				's'        => Lists::arg( 'fmc_s' ),
-				'type'     => Lists::arg( 'fmc_type' ),
-				'modality' => Lists::arg( 'fmc_modality' ),
-				'topic'    => Lists::arg( 'fmc_topic' ),
-				'page'     => $page,
+				's'         => Lists::arg( 'fmc_s' ),
+				'type'      => Lists::arg( 'fmc_type' ),
+				'modality'  => Lists::arg( 'fmc_modality' ),
+				'topic'     => Lists::arg( 'fmc_topic' ),
+				'programme' => Lists::arg( 'fmc_programme' ),
+				'page'      => $page,
 			)
 		);
 
@@ -236,6 +237,12 @@ final class Catalogue {
 		$out .= Lists::select( 'fmc_type', 'Tipo', D::TYPES, 'Todos' );
 		$out .= Lists::select( 'fmc_modality', 'Modalidad', D::MODALITIES, 'Todas' );
 		$out .= Lists::select( 'fmc_topic', 'Temática', Lists::term_choices( 'fmc_topic' ), 'Todas' );
+		// El programa al que pertenece un curso, para enseñar solo los suyos:
+		// sale si la instalación tiene alguno.
+		$programmes = Lists::term_choices( 'fmc_programme' );
+		if ( $programmes ) {
+			$out .= Lists::select( 'fmc_programme', 'Programa', $programmes, 'Todos' );
+		}
 		$out .= '<div class="col-auto"><a class="btn btn-link" href="' . esc_url( self::url() ) . '">Quitar filtros</a></div>';
 		return $out . '</div></form>';
 	}

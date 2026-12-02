@@ -8,6 +8,12 @@ lee de la cabecera superior y la escribe en el `@version` del bundle.
 `make release` crea el tag y la release en GitHub; el despliegue de los snippets
 en el sitio de destino se hace después.
 
+## [1.0.4] — 2026-12-02
+
+### Añadido
+
+- **El catálogo público se filtra por programa**, por ejemplo para enseñar solo los cursos de un programa a los centros. El filtro sale si la instalación tiene algún programa
+
 ## [1.0.3] — 2026-11-27
 
 ### Cambiado

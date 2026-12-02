@@ -97,6 +97,30 @@ class Test_Catalogue extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Se filtra por el programa al que pertenece el curso, y el filtro sale
+	 * solo si hay programas.
+	 */
+	public function test_the_list_filters_by_programme() {
+		$_GET[ Catalogue::ARG_LIST ] = '1';
+		$this->design( 'Sin programa' );
+		$this->assertStringNotContainsString( 'name="fmc_programme"', Catalogue::screen()['body'] );
+
+		$term = self::factory()->term->create(
+			array(
+				'taxonomy' => 'fmc_programme',
+				'name'     => 'Programa A',
+				'slug'     => 'programa-a',
+			)
+		);
+		wp_set_object_terms( $this->design( 'Del programa' ), array( $term ), 'fmc_programme' );
+		$this->assertStringContainsString( 'name="fmc_programme"', Catalogue::screen()['body'] );
+		$this->assertSame( array( 'Del programa', 'Sin programa' ), $this->titles() );
+
+		$_GET['fmc_programme'] = 'programa-a';
+		$this->assertSame( array( 'Del programa' ), $this->titles() );
+	}
+
+	/**
 	 * La ficha publica la descripción, los destinatarios, los objetivos, los
 	 * contenidos y la competencia digital; lo de trabajo, no.
 	 */
