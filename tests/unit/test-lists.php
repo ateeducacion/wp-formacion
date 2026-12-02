@@ -882,7 +882,10 @@ class Test_Lists extends WP_UnitTestCase {
 		$this->post( PostTypes::ACTION, 'Acción', array(), array( 'post_author' => $adviser ) );
 		$post = get_post( $this->post( PostTypes::ACTION, 'Otra', array(), array( 'post_author' => $adviser ) ) );
 
-		// Entregada, la asesoría la ve y abre una incidencia desde la fila (ADR-0020).
+		// Entregada, la asesoría la sigue editando (adenda de ADR-0020); con
+		// expediente, la ve y abre una incidencia desde la fila.
+		$this->assertStringContainsString( 'title="Editar" aria-label="Editar «Otra»"', Lists::row_buttons( $post ) );
+		update_post_meta( $post->ID, A::FILE_NUMBER, 'EXP-1' );
 		$buttons = Lists::row_buttons( $post );
 		$this->assertMatchesRegularExpression( '/title="Ver" aria-label="Ver «Otra»" href="[^"]*"><i class="bi bi-eye" aria-hidden="true"><\/i><\/a>/', $buttons );
 		$this->assertStringContainsString( 'title="Abrir una incidencia" aria-label="Abrir una incidencia sobre «Otra»"', $buttons );

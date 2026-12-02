@@ -258,11 +258,10 @@ class Test_Post_Types extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Su acción la entrega, y entregada ya no la edita ni la borra: los
-	 * cambios, por incidencia (ADR-0020). En un sitio ya desplegado se le quita.
+	 * Su acción la entrega y la sigue editando hasta que el servicio le pone
+	 * el expediente; borrarla, no (adenda de ADR-0020).
 	 */
-	public function test_an_adviser_delivers_and_then_cannot_edit_the_action() {
-		get_role( 'fmc_adviser' )->add_cap( 'edit_published_fmc_actions' );
+	public function test_an_adviser_edits_the_delivered_action_until_it_has_a_file_number() {
 		PostTypes::grant_caps_to_roles();
 		$adviser = $this->as_role( 'fmc_adviser' );
 		$action  = self::factory()->post->create(
@@ -273,11 +272,16 @@ class Test_Post_Types extends WP_UnitTestCase {
 			)
 		);
 
-		$this->assertFalse( current_user_can( 'edit_post', $action ) );
-		$this->assertFalse( current_user_can( 'edit_published_fmc_actions' ) );
+		$this->assertTrue( current_user_can( 'edit_post', $action ) );
 		$this->assertTrue( current_user_can( 'publish_fmc_actions' ) );
 		$this->assertFalse( current_user_can( 'delete_post', $action ) );
 		$this->assertFalse( current_user_can( 'read_private_fmc_actions' ) );
+
+		update_post_meta( $action, \Fmc\Meta\ActionMetaKeys::FILE_NUMBER, 'EXP-1' );
+		$this->assertFalse( current_user_can( 'edit_post', $action ), 'Completada, ya no.' );
+
+		$this->as_role( 'fmc_curator' );
+		$this->assertTrue( current_user_can( 'edit_post', $action ), 'La coordinación, sí.' );
 	}
 
 	/**

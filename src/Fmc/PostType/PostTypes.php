@@ -231,8 +231,7 @@ final class PostTypes {
 	 * gestiona—, no quién tecleó la ficha (adenda de ADR-0022).
 	 *
 	 * Solo se cambian las primitivas «de otros» por las propias: lo entregado
-	 * sigue pidiendo `edit_published_fmc_actions`, que la asesoría no tiene, y
-	 * se cambia por incidencia como hasta ahora (ADR-0020).
+	 * se edita como lo propio, hasta que tiene expediente ({@see lock_completed()}).
 	 *
 	 * @param string[] $caps    Primitive caps required.
 	 * @param string   $cap     Meta cap asked for.
@@ -255,6 +254,32 @@ final class PostTypes {
 			static fn( $primitive ) => 'read_private_fmc_actions' === $primitive ? 'read' : str_replace( '_others_', '_', (string) $primitive ),
 			(array) $caps
 		);
+	}
+
+	/**
+	 * A completed action is closed to who does not manage every action.
+	 *
+	 * La asesoría edita la acción que ha entregado mientras el servicio de
+	 * perfeccionamiento no le pone el expediente; con él, la acción está
+	 * completada y los cambios van por incidencia (adenda de ADR-0020).
+	 *
+	 * @param string[] $caps    Primitive caps required.
+	 * @param string   $cap     Meta cap asked for.
+	 * @param int      $user_id User.
+	 * @param mixed[]  $args    Post ID first.
+	 * @return string[]
+	 */
+	public static function lock_completed( $caps, $cap, $user_id, $args ) {
+		unset( $user_id );
+		if ( 'edit_post' !== $cap || empty( $args[0] ) ) {
+			return $caps;
+		}
+		$post = get_post( $args[0] );
+		if ( ! $post instanceof \WP_Post || self::ACTION !== $post->post_type || 'completed' !== ActionMetaKeys::delivery( $post ) ) {
+			return $caps;
+		}
+		$caps[] = 'edit_others_fmc_actions';
+		return array_values( array_unique( $caps ) );
 	}
 
 	/**
@@ -310,8 +335,9 @@ final class PostTypes {
 	public static function role_caps(): array {
 		$all = array( 'edit', 'edit_others', 'edit_private', 'edit_published', 'publish', 'read_private', 'delete', 'delete_others', 'delete_private', 'delete_published' );
 		$own = array( 'edit', 'edit_published', 'publish', 'delete' );
-		// La acción entregada ya no la edita quien la entregó: los cambios, por incidencia (ADR-0020).
-		$deliver = array( 'edit', 'publish', 'delete' );
+		// La acción entregada la sigue editando quien la entregó, hasta que
+		// tiene expediente; borrarla, ya no (adenda de ADR-0020).
+		$deliver = array( 'edit', 'edit_published', 'publish', 'delete' );
 
 		return array(
 			'administrator'        => array_fill_keys( array_keys( self::definitions() ), $all ),
@@ -345,9 +371,8 @@ final class PostTypes {
 	 */
 	public static function revoked_caps(): array {
 		return array(
-			// La asesoría ya no escribe diseños (ADR-0017), ni edita la acción
-			// que ha entregado (ADR-0020).
-			'fmc_adviser' => array( 'edit_fmc_designs', 'delete_fmc_designs', 'edit_published_fmc_actions' ),
+			// La asesoría ya no escribe diseños (ADR-0017).
+			'fmc_adviser' => array( 'edit_fmc_designs', 'delete_fmc_designs' ),
 			// El expediente, solo el servicio de perfeccionamiento (ADR-0020).
 			'fmc_curator' => array( self::CAP_SERVICE_FIELDS ),
 		);

@@ -104,7 +104,7 @@ class Test_Incidents extends WP_UnitTestCase {
 
 	/**
 	 * La asesoría guarda en borrador o entrega; entregada no la vuelve a
-	 * borrador ni la edita, y la coordinación sí.
+	 * borrador, y la coordinación sí.
 	 */
 	public function test_an_action_is_saved_as_draft_or_delivered() {
 		$adviser = $this->as_role( 'fmc_adviser' );
@@ -117,7 +117,7 @@ class Test_Incidents extends WP_UnitTestCase {
 
 		$delivered = get_post( $this->action( $adviser ) );
 		$this->assertSame( 'publish', Editor::next_status( PostTypes::ACTION, $delivered, 'draft' ), 'lo entregado no vuelve a borrador' );
-		$this->assertFalse( current_user_can( 'edit_post', $delivered->ID ) );
+		$this->assertTrue( current_user_can( 'edit_post', $delivered->ID ), 'entregada, la sigue editando' );
 
 		$this->as_role( 'fmc_curator' );
 		$this->assertSame( 'draft', Editor::next_status( PostTypes::ACTION, $delivered, 'draft' ) );

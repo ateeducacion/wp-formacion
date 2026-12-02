@@ -307,16 +307,20 @@ class Test_Adviser_Centre extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Delivered is delivered: the centre does not reopen it either (ADR-0020).
+	 * The centre edits a delivered action until it is completed (ADR-0020 addendum).
 	 */
-	public function test_a_delivered_action_of_the_centre_is_still_changed_by_incident() {
+	public function test_a_delivered_action_of_the_centre_is_edited_until_completed() {
 		$scope     = $this->scope_term();
 		$colleague = self::factory()->user->create( array( 'role' => 'fmc_adviser' ) );
 		$ours      = $this->action( $colleague, $scope );
 
 		$this->adviser();
 
-		$this->assertFalse( current_user_can( 'edit_post', $ours ), 'Entregada ya no se edita.' );
+		$this->assertTrue( current_user_can( 'edit_post', $ours ), 'Entregada, se edita.' );
+		$this->assertTrue( Editor::can_open_incident( $ours ), 'Y admite incidencias.' );
+
+		update_post_meta( $ours, A::FILE_NUMBER, 'EXP-1' );
+		$this->assertFalse( current_user_can( 'edit_post', $ours ), 'Con expediente, ya no.' );
 		$this->assertTrue( Editor::can_open_incident( $ours ), 'Se cambia por incidencia.' );
 	}
 

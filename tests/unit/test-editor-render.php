@@ -303,10 +303,16 @@ class Test_Editor_Render extends WP_UnitTestCase {
 			),
 			$this->buttons( $body )
 		);
-		$this->assertStringContainsString( 'Una vez entregada no podrá cambiarla', $body );
+		$this->assertStringContainsString( 'podrá cambiarla hasta que el servicio de perfeccionamiento le ponga el expediente', $body );
 
-		// Entregada, la asesoría ya no la cambia, pero abre incidencias sobre ella (ADR-0020).
+		// Entregada, la asesoría la sigue guardando (adenda de ADR-0020).
 		wp_publish_post( $action );
+		$screen = $this->screen_of( $action );
+		$this->assertFalse( $this->disabled( $screen['body'], A::VIDEOCONFERENCE ) );
+		$this->assertSame( array( 'Guardar' => '' ), $this->buttons( $screen['body'] ) );
+
+		// Hasta que tiene expediente: entonces, por incidencia.
+		update_post_meta( $action, A::FILE_NUMBER, 'EXP-1' );
 		$screen = $this->screen_of( $action );
 		$this->assertTrue( $this->disabled( $screen['body'], A::VIDEOCONFERENCE ) );
 		$this->assertSame( array(), $this->buttons( $screen['body'] ) );
