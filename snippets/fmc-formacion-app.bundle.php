@@ -4215,10 +4215,13 @@ final class Fields {
 						'col'   => 6,
 						'req'   => true,
 					),
+
+
 					S::ID_NUMBER   => array(
 						'label' => 'Documento de identidad',
 						'w'     => 'text',
 						'col'   => 4,
+						'req'   => true,
 					),
 					S::PHONE       => array(
 						'label' => 'Teléfono',
