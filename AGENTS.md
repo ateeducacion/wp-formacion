@@ -386,7 +386,7 @@ ni en este fichero:
 | URL de analítica, de avisos de cookies o de servicios de una organización, y sus identificadores | Configuración: el filtro `fmc_chrome`, vacío por defecto |
 | El nombre, el escudo, el rótulo o los enlaces legales de una organización | Lo mismo |
 | Cómo llama una instalación a sus perfiles o a quién paga | Configuración: los filtros `fmc_role_labels` y `fmc_funders`, en un snippet de despliegue que no se versiona |
-| Sus líneas estratégicas, el prefijo de su expediente interno —que es también como se le nombra en corto—, lo que se recuerda al enviar una incidencia y la web donde enseña el catálogo | Lo mismo: `fmc_strategic_lines`, `fmc_internal_ref_prefix`, `fmc_incident_reminder` y `fmc_catalogue_url` |
+| Sus líneas estratégicas, el prefijo de su expediente interno —que es también como se le nombra en corto—, lo que se recuerda al enviar una incidencia, la web donde enseña el catálogo y qué islas están cerca de cuál | Lo mismo: `fmc_strategic_lines`, `fmc_internal_ref_prefix`, `fmc_incident_reminder`, `fmc_catalogue_url` y `fmc_zone_near` |
 | Cómo pinta otra web el catálogo: su marcado y sus estilos | Un snippet de esa web, que no se versiona. Aquí solo van los datos (ADR-0028) |
 | El nombre de la red, del sitio o del subsitio de destino | El `.env`, que no se sube. `.env.dist` los trae **vacíos** |
 | Cómo era la instalación anterior por dentro: sus formularios, vistas, campos, fragmentos de código y sus números | `.local/`, que está en el `.gitignore` |
