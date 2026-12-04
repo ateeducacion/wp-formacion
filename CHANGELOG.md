@@ -8,6 +8,13 @@ lee de la cabecera superior y la escribe en el `@version` del bundle.
 `make release` crea el tag y la release en GitHub; el despliegue de los snippets
 en el sitio de destino se hace después.
 
+## [1.0.5] — 2026-12-04
+
+### Cambiado
+
+- **Las acciones en borrador se ven en amarillo**: en el calendario, rayadas y con el contorno a trazos, para no confundirlas con las aplazadas; en la lista, la fila entera, y la etiqueta «Borrador», también en la cabecera de la ficha
+- **La leyenda del calendario trae «Borrador»**: al pulsarlo se ven solo los borradores
+
 ## [1.0.4] — 2026-12-02
 
 ### Añadido
