@@ -621,6 +621,7 @@ final class Calendar {
 			$out .= '<span class="fmc-chip"><i class="fmc-dot" style="background:' . esc_attr( self::FUNDER_COLOURS[ $key ] ) . '"></i>Asume: ' . esc_html( mb_strtolower( $label ) ) . '</span>';
 		}
 		$out .= '<span class="fmc-chip"><span class="fmc-ribbon">×2</span> Desdoble</span>';
+		$out .= $chip( 'fmc_status', 'draft', 'is-draft', 'Borrador' );
 		$out .= $chip( 'fmc_status', 'publish', '', '<span class="fmc-ribbon is-warn">!</span> Sin expediente' );
 		return $out . '</div>';
 	}

@@ -6898,7 +6898,9 @@ final class Lists {
 			$file = str_repeat( nl2br( esc_html( A::file_numbers( $post->ID, true ) ) ), (int) ! isset( $leading['Expediente interno'] ) );
 
 			$link = $thumb . $name . self::badge( $post, true ) . preg_replace( '/^(.+)$/s', '<div class="small text-secondary">$1</div>', $file );
-			$out .= '<tr>' . $cells( $leading ) . '<td class="fmc-col-title">' . $link . '</td>' . $cells( $columns ) . '<td class="text-end text-nowrap">' . self::row_buttons( $post ) . '</td></tr>';
+
+			$row  = PostTypes::ACTION === $post->post_type && 'draft' === $post->post_status ? '<tr class="table-warning">' : '<tr>';
+			$out .= $row . $cells( $leading ) . '<td class="fmc-col-title">' . $link . '</td>' . $cells( $columns ) . '<td class="text-end text-nowrap">' . self::row_buttons( $post ) . '</td></tr>';
 		}
 		return $out . '</tbody></table></div></div>';
 	}
@@ -7222,7 +7224,7 @@ final class Lists {
 	public static function badge( \WP_Post $post, bool $in_list = false ): string {
 		if ( PostTypes::ACTION === $post->post_type ) {
 			$s = A::situation( $post->ID );
-			return ( 'draft' === $post->post_status ? ' <span class="badge rounded-pill text-bg-light border">Borrador</span>' : '' )
+			return ( 'draft' === $post->post_status ? ' <span class="badge rounded-pill text-bg-warning">Borrador</span>' : '' )
 				. ( isset( A::SITUATIONS[ $s ] ) ? ' <span class="badge rounded-pill text-bg-' . esc_attr( self::SITUATION_COLOURS[ $s ] ) . '">' . esc_html( A::SITUATIONS[ $s ] ) . '</span>' : '' ) . self::incident_badge( $post->ID );
 		}
 		if ( PostTypes::DESIGN === $post->post_type && $in_list && 'publish' === $post->post_status ) {
@@ -7976,6 +7978,7 @@ final class Calendar {
 			$out .= '<span class="fmc-chip"><i class="fmc-dot" style="background:' . esc_attr( self::FUNDER_COLOURS[ $key ] ) . '"></i>Asume: ' . esc_html( mb_strtolower( $label ) ) . '</span>';
 		}
 		$out .= '<span class="fmc-chip"><span class="fmc-ribbon">×2</span> Desdoble</span>';
+		$out .= $chip( 'fmc_status', 'draft', 'is-draft', 'Borrador' );
 		$out .= $chip( 'fmc_status', 'publish', '', '<span class="fmc-ribbon is-warn">!</span> Sin expediente' );
 		return $out . '</div>';
 	}
@@ -11987,9 +11990,10 @@ a.fmc-chip.is-active::after { content: "×"; font-weight: 700; }
 .fmc-ev-ref { font-size: .7rem; font-variant-numeric: tabular-nums; }
 .fmc-ev.fmc-sit-cancelled .fmc-ev-title { text-decoration: line-through; }
 .fmc-ev.fmc-sit-cancelled .fmc-ev-meta { opacity: .75; }
-/* El borrador aún no está entregado: hueco, con el contorno a trazos. */
-.fmc-ev.is-draft { background: #fff; outline: 1px dashed #aab3bd; outline-offset: -1px; }
-.fmc-ev.is-draft:hover { background: var(--fmc-soft); }
+/* El borrador aún no está entregado: amarillo rayado, con el contorno a trazos,
+   para no confundirlo con una aplazada, que es amarilla lisa. */
+.fmc-ev.is-draft, .fmc-chip.is-draft { background: repeating-linear-gradient(135deg, #fff8d6 0 6px, #ffefb0 6px 12px); outline: 1px dashed #c79100; outline-offset: -1px; color: #664d03; }
+.fmc-ev.is-draft:hover { background: #ffe69c; }
 .fmc-dot { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; margin-right: .3rem; }
 .fmc-ribbon { float: right; margin-left: .3rem; padding: 0 .35rem; border-radius: .3rem; background: #ffe69c; color: #664d03; font-size: .65rem; font-weight: 700; line-height: 1.5; }
 .fmc-ribbon.is-warn { background: #dc3545; color: #fff; }
