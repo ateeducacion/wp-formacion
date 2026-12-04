@@ -83,6 +83,10 @@ final class MetaRegistration {
 				ActionMetaKeys::SERVICE_OFFICER => PostTypes::CAP_SERVICE_FIELDS,
 				ActionMetaKeys::SERVICE_MANAGER => PostTypes::CAP_SERVICE_FIELDS,
 			),
+			// La mentoría la marca quien publica diseños: la coordinación.
+			PostTypes::SPEAKER  => array(
+				SpeakerMetaKeys::MENTOR => 'publish_' . PostTypes::DESIGN . 's',
+			),
 			PostTypes::INCIDENT => array(
 				IncidentMetaKeys::RESOLUTION       => PostTypes::CAP_RESOLVE,
 				IncidentMetaKeys::RESOLUTION_NOTES => PostTypes::CAP_RESOLVE,

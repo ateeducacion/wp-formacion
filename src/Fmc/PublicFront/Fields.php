@@ -302,10 +302,14 @@ final class Fields {
 					// El subtítulo ya no se pide ni se enseña: servía para que una
 					// acción pareciera otro curso. Lo guardado se conserva.
 					A::DESIGN_ID       => array(
-						'label' => 'Diseño',
-						'w'     => 'design',
-						'req'   => true,
-						'help'  => 'Solo se pueden elegir diseños finalizados. La acción toma el título del diseño.',
+						'label'     => 'Diseño',
+						'w'         => 'design',
+						'req'       => true,
+						'help'      => 'Solo se pueden elegir diseños finalizados. La acción toma el título del diseño.',
+						// Del diseño, del ámbito, del centro y de la videoconferencia
+						// depende el orden de los ponentes (ADR-0033).
+						'refreshes' => array( A::SPEAKERS ),
+						'arg'       => Screen::ARG_DESIGN,
 					),
 					// La asesoría va antes que el ámbito porque lo decide: al
 					// elegirla se pone el ámbito de su centro de referencia
@@ -322,23 +326,28 @@ final class Fields {
 						'w'         => 'term',
 						'col'       => 6,
 						'req'       => true,
-						'refreshes' => A::VENUE_CODE,
+						'refreshes' => array( A::VENUE_CODE, A::SPEAKERS ),
+						'arg'       => Screen::ARG_SCOPE,
 					),
 					// El centro se elige del catálogo por su código; el nombre se guarda aparte, como estaba (ADR-0021).
 					A::VENUE_CODE      => array(
-						'label' => 'Centro donde se imparte',
-						'w'     => 'centre',
-						'col'   => 8,
+						'label'     => 'Centro donde se imparte',
+						'w'         => 'centre',
+						'col'       => 8,
+						'refreshes' => array( A::SPEAKERS ),
+						'arg'       => Screen::ARG_VENUE,
 					),
 					A::VIDEOCONFERENCE => array(
-						'label' => 'Por videoconferencia',
-						'w'     => 'checkbox',
-						'col'   => 4,
+						'label'     => 'Por videoconferencia',
+						'w'         => 'checkbox',
+						'col'       => 4,
+						'refreshes' => array( A::SPEAKERS ),
+						'arg'       => Screen::ARG_VIDEO,
 					),
 					A::SPEAKERS        => array(
 						'label' => 'Ponentes',
 						'w'     => 'speakers',
-						'help'  => 'Escriba para buscar y añadir; la «×» quita a cada uno. Junto al nombre se ven su isla y las acciones que ha impartido. La «★» indica que está recomendado para el diseño elegido; el gris, que no está disponible; el bocadillo, que tiene observaciones.',
+						'help'  => 'Escriba para buscar y añadir; la «×» quita a cada uno. El orden ayuda a repartir: primero, con «★», quien está recomendado para el diseño elegido; después, quien vive en la isla donde se imparte y quien puede desplazarse desde otra isla cercana, y, a igualdad, quien menos horas lleva este curso en el programa del diseño. Detrás, quien no llega a esa isla; en gris y al final, quien no está disponible. Se puede elegir a cualquiera. La isla es la del centro donde se imparte o, sin centro, la del ámbito; por videoconferencia no cuenta. El bocadillo indica que tiene observaciones.',
 					),
 				),
 			),
@@ -520,7 +529,20 @@ final class Fields {
 					S::UNAVAILABLE => array(
 						'label' => 'No disponible',
 						'w'     => 'checkbox',
+						'col'   => 6,
 						'help'  => 'Se puede seguir eligiendo para una acción, pero aparece en gris y con un aviso. Explique el motivo en las observaciones.',
+					),
+					S::TRAVELS     => array(
+						'label' => 'Puede desplazarse a otra isla',
+						'w'     => 'checkbox',
+						'col'   => 6,
+						'help'  => 'Al elegir ponentes para una acción en otra isla, sale detrás de quien vive en ella.',
+					),
+					S::MENTOR      => array(
+						'label' => 'Mentoría',
+						'w'     => 'checkbox',
+						'col'   => 6,
+						'help'  => 'Forma parte del equipo de mentoría. Solo lo marca la coordinación.',
 					),
 					S::RECOMMENDED => array(
 						'label' => 'Recomendado para los diseños',

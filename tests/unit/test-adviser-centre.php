@@ -400,7 +400,7 @@ class Test_Adviser_Centre extends WP_UnitTestCase {
 		$body = Editor::render( PostTypes::ACTION, null, array(), array() )['body'];
 		$this->assertStringContainsString( 'data-fmc-sets="f[tax:fmc_scope]"', $body );
 		$this->assertStringContainsString( 'value="' . $me . '" selected=\'selected\' data-fmc-value="' . $scope . '"', $body );
-		$this->assertStringContainsString( 'data-fmc-refreshes="f[' . A::VENUE_CODE . ']"', $body );
+		$this->assertStringContainsString( 'data-fmc-refreshes="f[' . A::VENUE_CODE . '],f[' . A::SPEAKERS . ']" data-fmc-arg="' . Screen::ARG_SCOPE . '"', $body );
 		$this->assertStringContainsString( 'value="38000004"', $body );
 
 		// El ámbito que llega por la dirección es el que acota los centros.
