@@ -41,7 +41,7 @@ La contraseña es `password` en todos. Los crea `scripts/seed-demo.php`.
 
 - **Docker** (wp-env)
 - **Node.js 22** (ver `.nvmrc`)
-- **PHP 8.1+** y **Composer**, para el lint y los tests en tu equipo
+- **PHP 8.3+** y **Composer**, para el lint y los tests en tu equipo
 
 ## En tu equipo
 
