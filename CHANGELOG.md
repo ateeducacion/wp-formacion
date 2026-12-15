@@ -8,6 +8,12 @@ lee de la cabecera superior y la escribe en el `@version` del bundle.
 `make release` crea el tag y la release en GitHub; el despliegue de los snippets
 en el sitio de destino se hace después.
 
+## [1.0.6] — 2026-12-15
+
+### Corregido
+
+- **La coordinación puede borrar cualquier acción formativa**: la manda a la papelera con expediente o sin él, en borrador o ya creada, para poder limpiar las que se crearon por duplicado. La asesoría sigue borrando solo sus borradores, y los diseños siguen siendo de administración
+
 ## [1.0.5] — 2026-12-04
 
 ### Cambiado
