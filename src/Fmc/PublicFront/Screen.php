@@ -574,11 +574,14 @@ final class Screen {
 	/**
 	 * Whether the current user may delete a post.
 	 *
-	 * Borrar es de administración. Los ponentes, además, los puede dar de baja
-	 * quien los gestiona, con motivo: es como se atiende a quien pide que se
-	 * borren sus datos (ADR-0011). Y una acción en borrador la manda a la
-	 * papelera quien la puede borrar: su asesoría y su centro. La entregada
-	 * no: se cancela con una incidencia.
+	 * Borrar es de administración, salvo tres excepciones. Los ponentes los da
+	 * de baja quien los gestiona, con motivo: es como se atiende a quien pide
+	 * que se borren sus datos (ADR-0011). Una acción en borrador la manda a la
+	 * papelera quien la puede borrar: su asesoría y su centro. Y la
+	 * coordinación manda a la papelera cualquier acción, sea cual sea su
+	 * estado, su autoría o si ya tiene expediente, para poder limpiar las que
+	 * se crearon por duplicado. La entregada no la borra la asesoría: se
+	 * cancela con una incidencia.
 	 *
 	 * @param \WP_Post $post Post.
 	 * @return bool
@@ -587,8 +590,12 @@ final class Screen {
 		if ( PostTypes::SPEAKER === $post->post_type && 'trash' !== $post->post_status ) {
 			return current_user_can( 'delete_post', $post->ID );
 		}
-		if ( PostTypes::ACTION === $post->post_type && 'draft' === $post->post_status ) {
-			return current_user_can( 'delete_post', $post->ID );
+		if ( PostTypes::ACTION === $post->post_type ) {
+			// Quien borra acciones ajenas es la coordinación (y la
+			// administración): no depende del estado ni del expediente.
+			if ( 'draft' === $post->post_status || current_user_can( 'delete_others_fmc_actions' ) ) {
+				return current_user_can( 'delete_post', $post->ID );
+			}
 		}
 		return current_user_can( 'manage_options' ) && current_user_can( 'delete_post', $post->ID );
 	}

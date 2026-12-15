@@ -258,20 +258,26 @@ class Test_Editor extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Borrar es solo de administración, ni siquiera de la coordinación.
+	 * La coordinación borra cualquier acción, pero los diseños no.
 	 */
-	public function test_only_administration_can_delete() {
-		$action = get_post( self::factory()->post->create( array( 'post_type' => PostTypes::ACTION ) ) );
+	public function test_a_curator_deletes_any_action_but_no_design() {
+		$adviser = self::factory()->user->create( array( 'role' => 'fmc_adviser' ) );
+		$action  = get_post( $this->action( $adviser ) );
+		update_post_meta( $action->ID, ActionMetaKeys::FILE_NUMBER, 'EXP-1' );
 
 		$this->as_role( 'fmc_curator' );
-		$this->assertFalse( Screen::can_delete( $action ) );
-		$this->assertStringNotContainsString( 'fmc_delete', Lists::row_buttons( $action ) );
-
-		$this->as_role( 'administrator' );
-		$this->assertTrue( Screen::can_delete( $action ) );
+		$this->assertTrue( Screen::can_delete( $action ), 'entregada, con expediente y de otra persona' );
+		$this->assertStringContainsString( 'fmc_delete', Lists::row_buttons( $action ) );
 		$form = Screen::delete_form( $action );
 		$this->assertStringContainsString( 'data-fmc-confirm=', $form );
 		$this->assertStringContainsString( 'name="_fmc_nonce"', $form );
+
+		$design = get_post( self::factory()->post->create( array( 'post_type' => PostTypes::DESIGN ) ) );
+		$this->assertFalse( Screen::can_delete( $design ) );
+
+		$this->as_role( 'administrator' );
+		$this->assertTrue( Screen::can_delete( $action ) );
+		$this->assertTrue( Screen::can_delete( $design ) );
 	}
 
 	/**
