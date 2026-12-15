@@ -173,11 +173,10 @@ release: ## Etiqueta la versión del CHANGELOG y publica la release en GitHub
 # sitio con datos reales: se versionan en un repositorio público.
 CAPTURAS_PORT ?= 9410
 capturas: ## Rehace las capturas de la ayuda (assets/help/img) y regenera su snippet
-	@# Primero el bundle del aplicativo, para que Playground enseñe lo de ahora.
-	@# `bundle` empaqueta también la ayuda, y una captura nueva aún no existe:
-	@# si falla por eso, crea el fichero vacío que nombra el diagnóstico y
-	@# repite; el guion lo rehace con la imagen de verdad.
-	@$(MAKE) --no-print-directory bundle
+	@# Primero solo el bundle del aplicativo, para que Playground enseñe lo de
+	@# ahora: la ayuda se empaqueta al final, cuando ya existen todas sus
+	@# capturas (una nueva aún no existe aquí).
+	@php build/pack-app.php
 	@# Con el puerto ocupado se capturaría otro sitio, quizá uno viejo: se para.
 	@if curl -s -o /dev/null 'http://127.0.0.1:$(CAPTURAS_PORT)/'; then \
 		echo "El puerto $(CAPTURAS_PORT) ya está ocupado: pare lo que lo usa o pruebe con CAPTURAS_PORT=otro."; exit 1; \
