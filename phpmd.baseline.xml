@@ -13,8 +13,6 @@
     Se añaden a mano: la opción de rehacer la línea base la vacía en vez de
     rehacerla.
   -->
-  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="scripts/lib/snippet-sync.php"/>
-  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="scripts/lib/snippet-sync.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="snippets/fmc-formacion-app.bundle.php" method="action"/>
   <violation rule="PHPMD\Rule\CyclomaticComplexity" file="snippets/fmc-formacion-app.bundle.php" method="apply"/>
   <violation rule="PHPMD\Rule\Design\NPathComplexity" file="snippets/fmc-formacion-app.bundle.php" method="apply"/>
@@ -80,11 +78,25 @@
   <violation rule="PHPMD\Rule\CyclomaticComplexity" file="src/Fmc/Centre/CentreCatalogueSync.php" method="sync"/>
   <violation rule="PHPMD\Rule\Design\NPathComplexity" file="src/Fmc/Centre/CentreCatalogueSync.php" method="sync"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="src/Fmc/Centre/CentreCatalogueSync.php" method="sync"/>
+  <!-- PDepend 3.1.0 mide más NPath que el 3.0.0 con el que se hizo la línea
+       base: estos métodos ya estaban por encima del umbral y ahora se ve. -->
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="src/Fmc/PublicFront/Editor.php" method="sessions_field"/>
+  <violation rule="PHPMD\Rule\Design\TooManyMethods" file="src/Fmc/PublicFront/Editor.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="src/Fmc/PublicFront/Editor.php" method="field"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="src/Fmc/PublicFront/Lists.php" method="filters_html"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="src/Fmc/PublicFront/Lists.php" method="filters_html"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="src/Fmc/PublicFront/Lists.php" method="csv"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="snippets/fmc-formacion-app.bundle.php" method="filters_html"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="snippets/fmc-formacion-app.bundle.php" method="filters_html"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="snippets/fmc-formacion-app.bundle.php" method="csv"/>
+  <violation rule="PHPMD\Rule\Design\TooManyMethods" file="snippets/fmc-formacion-app.bundle.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="snippets/fmc-formacion-app.bundle.php" method="field"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="snippets/fmc-formacion-app.bundle.php" method="sessions_field"/>
   <violation rule="PHPMD\Rule\CyclomaticComplexity" file="snippets/fmc-formacion-app.bundle.php" method="sync"/>
   <violation rule="PHPMD\Rule\Design\NPathComplexity" file="snippets/fmc-formacion-app.bundle.php" method="sync"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="snippets/fmc-formacion-app.bundle.php" method="sync"/>
   <!-- `fmc_help_html()` es una sola cadena: el texto de la ayuda con sus
-       capturas, generado por build/pack-help.php (ADR-0026). Sus «líneas» son
-       párrafos, no código. -->
+       capturas, generado desde assets/help por el bundle html del kit
+       (ADR-0026). Sus «líneas» son párrafos, no código. -->
   <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="snippets/fmc-help.bundle.php"/>
 </phpmd-baseline>

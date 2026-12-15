@@ -77,6 +77,11 @@ final class CentreCatalogue {
 		uasort(
 			$out,
 			static function ( string $a, string $b ): int {
+				// strcoll() ordena según la configuración regional, que es lo
+				// que quieren los nombres de centro. PHP 8.6 la marca obsoleta
+				// y propone Collator, que necesita la extensión intl: cambiarla
+				// es una decisión aparte, no parte de la migración al kit.
+				// phpcs:ignore Generic.PHP.DeprecatedFunctions.Deprecated
 				return strcoll( $a, $b );
 			}
 		);

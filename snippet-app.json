@@ -1,0 +1,72 @@
+{
+	"$schema": "vendor/ateeducacion/wp-snippet-app-kit/schema/snippet-app.schema.json",
+	"name": "Aplicativo de formación",
+	"slug": "formacion",
+	"prefix": "fmc",
+	"namespace": "Fmc",
+	"php": "8.3",
+	"source": "src/Fmc",
+	"changelog": "CHANGELOG.md",
+	"snippets": {
+		"dir": "snippets",
+		"tag": "fmc"
+	},
+	"bundles": [
+		{
+			"type": "src",
+			"output": "snippets/fmc-formacion-app.bundle.php",
+			"header": {
+				"name": "FMC — Aplicativo de formación (CPT)",
+				"description": "Diseños de curso, acciones formativas, ponentes e incidencias, sus taxonomías y los permisos por campo. Código generado desde src/Fmc — no editar a mano; ejecutar make bundle.",
+				"scope": "global",
+				"priority": 15
+			},
+			"boot": "Fmc\\App::boot",
+			"ignore": [
+				"bootstrap.php",
+				"load-order.php"
+			],
+			"assets": {
+				"dirs": [
+					"css",
+					"js"
+				],
+				"setter": "Fmc\\PublicFront\\Assets::set_inline"
+			}
+		},
+		{
+			"type": "html",
+			"output": "snippets/fmc-help.bundle.php",
+			"header": {
+				"name": "FMC — Ayuda",
+				"description": "La pestaña «Ayuda» del aplicativo de formación: guías paso a paso con capturas. Código generado desde assets/help — no editar a mano; ejecutar make bundle.",
+				"scope": "front-end",
+				"priority": 10
+			},
+			"html": "assets/help/ayuda.html",
+			"images": "assets/help/img",
+			"function": "fmc_help_html"
+		}
+	],
+	"wp_env": {
+		"mount": "wp-content/fmc-dev",
+		"port": 8858,
+		"tests_port": 8859
+	},
+	"provision": [
+		"scripts/provision-roles.php",
+		"scripts/setup-vocabulary.php",
+		"scripts/seed-demo.php"
+	],
+	"check": {
+		"classes": [
+			"Fmc\\App"
+		],
+		"functions": [
+			"fmc_register_roles"
+		],
+		"post_types": [
+			"fmc_design"
+		]
+	}
+}
