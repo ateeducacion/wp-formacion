@@ -96,6 +96,9 @@ jobs:
           path: artifacts/coverage-js/
           retention-days: 30
       - name: Subir la cobertura JS a Codecov
+        # Informativo: si Codecov está caído, el PR se mezcla igual. Los tests,
+        # la cobertura y el artefacto de arriba siguen siendo obligatorios.
+        continue-on-error: true
         if: ${{ !github.event.pull_request.head.repo.fork && env.CODECOV_TOKEN != '' && hashFiles('artifacts/coverage-js/lcov.info') != '' }}
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
@@ -104,7 +107,7 @@ jobs:
           files: ./artifacts/coverage-js/lcov.info
           flags: js
           disable_search: true
-          fail_ci_if_error: true
+          fail_ci_if_error: false
 
   plugin-check:
     name: Plugin Check
@@ -180,6 +183,8 @@ jobs:
       - name: Subir la cobertura PHP a Codecov
         # Se salta cuando no hay token, que es la condición de verdad; el PR de
         # un fork no lo recibe. En un push no hay contexto de pull request.
+        # Informativo como el de JavaScript: una caída de Codecov no bloquea.
+        continue-on-error: true
         if: ${{ !github.event.pull_request.head.repo.fork && env.CODECOV_TOKEN != '' }}
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
@@ -188,7 +193,7 @@ jobs:
           files: ./coverage.xml
           flags: php
           disable_search: true
-          fail_ci_if_error: true
+          fail_ci_if_error: false
 
   # La regla de la rama exige este único check: no puede dar verde si un job
   # obligatorio falla o se queda sin ejecutar. `always()` lo corre igualmente
