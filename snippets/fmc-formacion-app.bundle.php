@@ -10855,12 +10855,19 @@ final class Screen {
 
 
 
+
+
+
 	public static function can_delete( \WP_Post $post ): bool {
 		if ( PostTypes::SPEAKER === $post->post_type && 'trash' !== $post->post_status ) {
 			return current_user_can( 'delete_post', $post->ID );
 		}
-		if ( PostTypes::ACTION === $post->post_type && 'draft' === $post->post_status ) {
-			return current_user_can( 'delete_post', $post->ID );
+		if ( PostTypes::ACTION === $post->post_type ) {
+
+
+			if ( 'draft' === $post->post_status || current_user_can( 'delete_others_fmc_actions' ) ) {
+				return current_user_can( 'delete_post', $post->ID );
+			}
 		}
 		return current_user_can( 'manage_options' ) && current_user_can( 'delete_post', $post->ID );
 	}
