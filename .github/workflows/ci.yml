@@ -20,6 +20,14 @@ permissions: {}
 
 jobs:
   ci:
+    # En un runner propio los jobs de wp-env comparten grupo para no pisarse en
+    # los puertos fijos, también entre ejecuciones. GitHub solo guarda un job
+    # pendiente por grupo: con muchos PR a la vez, alguno puede quedar cancelado
+    # y hay que relanzarlo. En los de GitHub cada ejecución tiene su grupo y no
+    # se serializa nada.
+    concurrency:
+      group: ${{ vars.FMC_RUNNER != '' && format('wp-env-{0}', github.repository) || format('wp-env-{0}-{1}', github.repository, github.run_id) }}
+      cancel-in-progress: false
     uses: ateeducacion/wp-snippet-app-kit/.github/workflows/app-ci.yml@v1.0.0
     permissions:
       contents: read
@@ -116,6 +124,10 @@ jobs:
     # la misma máquina se pisarían. En los de GitHub cada job tiene su máquina,
     # pero esperar es más barato que depender de eso.
     needs: [ci]
+    # El mismo grupo que `ci`: en un runner propio, tampoco dos ejecuciones a la vez.
+    concurrency:
+      group: ${{ vars.FMC_RUNNER != '' && format('wp-env-{0}', github.repository) || format('wp-env-{0}-{1}', github.repository, github.run_id) }}
+      cancel-in-progress: false
     runs-on: ${{ vars.FMC_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 25
     permissions:
