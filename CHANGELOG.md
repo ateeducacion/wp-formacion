@@ -8,6 +8,12 @@ lee de la cabecera superior y la escribe en el `@version` del bundle.
 `make release` crea el tag y la release en GitHub; el despliegue de los snippets
 en el sitio de destino se hace después.
 
+## [1.0.7] — 2026-12-17
+
+### Corregido
+
+- **Los recursos de un diseño se pueden subir en ZIP**, además de en PDF: los diseños migrados los traían así y no se podían reemplazar. La sección pasa a llamarse «Recursos»
+
 ## [1.0.6] — 2026-12-15
 
 ### Corregido
