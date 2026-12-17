@@ -18,6 +18,12 @@ concurrency:
 
 permissions: {}
 
+# El runner de los jobs: el propio si está configurado, salvo en un PR de fork,
+# que nunca corre en una máquina propia persistente. El * ancla el valor para
+# no repetir la expresión en cada job.
+env:
+  CI_RUNNER: &runner ${{ (github.event.pull_request.head.repo.fork && 'ubuntu-latest') || vars.FMC_RUNNER || 'ubuntu-latest' }}
+
 jobs:
   ci:
     # En un runner propio los jobs de wp-env comparten grupo para no pisarse en
@@ -26,17 +32,17 @@ jobs:
     # y hay que relanzarlo. En los de GitHub cada ejecución tiene su grupo y no
     # se serializa nada.
     concurrency:
-      group: ${{ vars.FMC_RUNNER != '' && format('wp-env-{0}', github.repository) || format('wp-env-{0}-{1}', github.repository, github.run_id) }}
+      group: ${{ contains(vars.FMC_RUNNER || '', 'self-hosted') && format('wp-env-{0}', github.repository) || format('wp-env-{0}-{1}', github.repository, github.run_id) }}
       cancel-in-progress: false
     uses: ateeducacion/wp-snippet-app-kit/.github/workflows/app-ci.yml@v1.0.0
     permissions:
       contents: read
     with:
-      runner: ${{ vars.FMC_RUNNER || 'ubuntu-latest' }}
+      runner: *runner
 
   checks:
     name: Comprobaciones propias
-    runs-on: ${{ vars.FMC_RUNNER || 'ubuntu-latest' }}
+    runs-on: *runner
     timeout-minutes: 15
     permissions:
       contents: read
@@ -126,9 +132,9 @@ jobs:
     needs: [ci]
     # El mismo grupo que `ci`: en un runner propio, tampoco dos ejecuciones a la vez.
     concurrency:
-      group: ${{ vars.FMC_RUNNER != '' && format('wp-env-{0}', github.repository) || format('wp-env-{0}-{1}', github.repository, github.run_id) }}
+      group: ${{ contains(vars.FMC_RUNNER || '', 'self-hosted') && format('wp-env-{0}', github.repository) || format('wp-env-{0}-{1}', github.repository, github.run_id) }}
       cancel-in-progress: false
-    runs-on: ${{ vars.FMC_RUNNER || 'ubuntu-latest' }}
+    runs-on: *runner
     timeout-minutes: 25
     permissions:
       contents: read
@@ -178,7 +184,7 @@ jobs:
   codecov:
     name: Cobertura a Codecov
     needs: [ci]
-    runs-on: ${{ vars.FMC_RUNNER || 'ubuntu-latest' }}
+    runs-on: *runner
     timeout-minutes: 5
     permissions:
       contents: read
@@ -218,7 +224,7 @@ jobs:
     name: summary
     if: always()
     needs: [ci, checks, plugin-check, codecov]
-    runs-on: ${{ vars.FMC_RUNNER || 'ubuntu-latest' }}
+    runs-on: *runner
     timeout-minutes: 5
     permissions: {}
     steps:
