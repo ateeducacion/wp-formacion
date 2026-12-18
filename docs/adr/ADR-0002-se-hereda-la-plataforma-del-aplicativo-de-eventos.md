@@ -157,3 +157,30 @@ El `summary` de `.github/workflows/ci.yml` exige el workflow común, las
 comprobaciones propias y el informe SARIF. Se conserva el análisis semanal
 de `2f1e950:.github/workflows/phpmd.yml`. La cobertura y los artefactos son
 obligatorios. La entrega a Codecov y a Code Scanning es informativa.
+
+## Adenda — 2026-12-18 · Comprobaciones tras actualizar el kit
+
+```yaml
+ai_assistance:
+  tool: "Codex"
+  model: "GPT-6"
+```
+
+El borrador fija en Composer, el workflow y el ZIP el mismo
+[commit integrado del kit](https://github.com/ateeducacion/wp-snippet-app-kit/commit/d31c1deb4ebed52a5e88c09f1b371421ce058470e798dbf37f274d201887682b).
+La [prueba de instalación limpia](https://github.com/ateeducacion/wp-snippet-app-kit/actions/runs/50303134224)
+comprueba las tres referencias. La excepción a las etiquetas acaba con el
+borrador. `make check-kit` detecta discrepancias y archivos pendientes de
+regenerar, pero no determina si se ha publicado una versión.
+
+El envoltorio, la instalación y la lectura del informe de Plugin Check se
+mantienen en el kit. Cambiar el veredicto exige actualizar el kit. Se
+conservan las exclusiones `plugin_readme` y `offloading_files` por el formato
+de snippet y el uso de jsDelivr con SRI, como documenta `2f1e950:Makefile`.
+Cualquier error o aviso hace fallar el job. `make check-wp-env` usa el entorno
+ya provisionado. Si falla, la cobertura no se ejecuta y `summary` falla.
+La cobertura puede reconfigurar Xdebug.
+
+En Formación, `make capturas` prepara el PHP con `bundle
+--only=snippets/fmc-formacion-app.bundle.php` antes de abrir Playground.
+Después de tomar las capturas se regeneran los dos bundles.

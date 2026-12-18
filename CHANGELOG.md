@@ -12,7 +12,8 @@ en el sitio de destino se hace después.
 
 ### Cambiado
 
-- **El desarrollo pasa al kit `wp-snippet-app-kit` v1.0.0**: el empaquetador (los dos bundles, el del aplicativo y el de la ayuda con sus capturas), la sincronización con Code Snippets, el `Makefile` común, los presets de PHPCS, PHPMD y PHPUnit y el workflow de CI son los compartidos (adenda a la ADR-0002). El bundle de la ayuda sale idéntico y el del aplicativo cambia solo donde ya estaba previsto: una línea en blanco antes de la guarda de doble carga, los espacios al final de algunas líneas y la descripción de la cabecera. El nombre, el ámbito, la prioridad, la etiqueta y el estado en Code Snippets no cambian
+- El kit se encarga de Plugin Check y de validar el informe. `make check-kit` verifica las referencias y los archivos generados. `make check-wp-env` aprovecha la provisión de PHPUnit. En Formación, `make capturas` prepara el PHP con `bundle --only=snippets/fmc-formacion-app.bundle.php` antes de abrir Playground. Después de tomar las capturas se regeneran los dos bundles.
+- **El desarrollo pasa al kit `wp-snippet-app-kit`**. El empaquetador (los dos bundles, el del aplicativo y el de la ayuda con sus capturas), la sincronización con Code Snippets, el `Makefile` común, los presets de PHPCS, PHPMD y PHPUnit y el workflow de CI son los compartidos (adenda a la ADR-0002). El bundle de la ayuda sale idéntico y el del aplicativo cambia solo donde ya estaba previsto: líneas en blanco, espacios al final de algunas líneas y la descripción de la cabecera. El nombre, el ámbito, la prioridad, la etiqueta y el estado en Code Snippets no cambian
 - PHP mínimo 8.3 en `composer.json`, `.phpcs.xml.dist` y la documentación
 - `summary` exige también el informe SARIF de PHPMD. Se conserva el análisis semanal y la comparación con `main` en Code Scanning.
 

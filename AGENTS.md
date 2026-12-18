@@ -176,6 +176,8 @@ Ni una capa más. Si crees que hace falta otra, escribe la ADR primero.
 | Probar sin Docker | `make playground` |
 | Antes de commit/PR | `make check` |
 | Comprobar el código como lo revisaría WordPress.org | `make check-plugin` (errores **y avisos**) |
+| Verificar referencias, skills y bundles | `make check-kit` |
+| Controles de CI sobre el sitio ya provisionado | `make check-wp-env` |
 | Publicar una versión | `make release` (tras cerrar el bloque del CHANGELOG) |
 | Mover al almacén privado los documentos subidos antes de ADR-0025 | `make protect-documents` (idempotente) |
 | Llevar un snippet al sitio de destino | `npm run snippets -- …`, siguiendo la skill `wp-code-snippets`: `list` → `diff` → `pull` → `push --dry-run` → `push --yes` solo con aprobación expresa |
@@ -272,9 +274,7 @@ por ámbito (`fmc_scope`) llega con el guardián `Access/`, en la fase 2 del pla
 - **Prefijo:** `fmc_` / `FMC_`; namespace `Fmc`; snippets `FMC — …`.
 - **Estilo:** WPCS (`wp-coding-standards/wpcs`, `<rule ref="WordPress">`),
   tabuladores, Yoda conditions, escape de salida. `make lint` / `make fix`.
-  Cubre `src/`, `snippets/`, `scripts/`, `tests/` **y `build/`**; en `build/` se
-  apagan solo las reglas que exigen `WP_Filesystem`, porque esos guiones corren
-  desde la línea de órdenes y ahí no hay WordPress.
+  Cubre `src/`, `snippets/`, `scripts/` y `tests/`.
 - **`declare(strict_types=1)` está prohibido** (ver arriba).
 - **Aplicativo:** editar solo `src/Fmc/`; no editar a mano
   `snippets/*.bundle.php` (regenerar con `make bundle`).
@@ -292,20 +292,20 @@ por ámbito (`fmc_scope`) llega con el guardián `Access/`, en la fase 2 del pla
   —`secrets`, por ejemplo— es YAML válido, pasa aquí, y GitHub rechaza el fichero
   entero al recibirlo: rojo a los cero segundos y sin un job que abrir. Eso solo
   lo dice GitHub.
-- **CI:** `ci.yml` llama a `app-ci.yml` del kit por la etiqueta de su versión
-  (adenda a la ADR-0002) y añade los jobs propios: tests de JavaScript, Plugin Check,
-  Codecov, privacidad y provisión. El workflow común corre los mismos objetivos
-  de `make` que se usan a mano, así que lo que pasa en local pasa en CI. PHPMD
-  corre dentro del workflow común. Además, `phpmd.yml` guarda el informe SARIF
+- **CI:** `ci.yml` llama a `app-ci.yml` del kit (adenda a la ADR-0002).
+  `make check-kit` verifica las referencias de Composer, CI y Playground,
+  las skills y los bundles. Durante el borrador se fija un commit integrado.
+  `ci / test` ejecuta `make check-wp-env` tras provisionar y antes de medir
+  la cobertura. Cualquier error o aviso de Plugin Check hace fallar el job.
+  Los controles propios incluyen privacidad, provisión y JavaScript.
+  PHPMD corre en el workflow común. Además, `phpmd.yml` guarda el informe SARIF
   en cada ejecución y los viernes. Un job aislado lo envía a Code Scanning en
   los PR del repositorio y en la rama principal. El informe es obligatorio y
   el envío es informativo.
-- **`main` se mezcla solo por PR** (ADR-0002), con el check `summary` de
-  `ci.yml` en verde: agrupa `ci / lint`, `ci / test`, las comprobaciones propias,
-  el informe PHPMD y Plugin Check. Codecov es informativo. La regla de rama tiene
-  que exigir ese check; si los jobs cambian de nombre, hay que cambiarla
-  también. Por eso `ci.yml` corre en todos los PR, también en los de solo
-  documentación.
+- **Integración:** abrir PR y comprobar `summary` (ADR-0002). Incluye
+  `ci / lint`, `ci / test`, las comprobaciones propias y el informe PHPMD.
+  Codecov es informativo. Se recomienda exigir `summary` en la regla de
+  la rama. El CI también corre en los PR de documentación.
 - **Scripts de `scripts/`:** idempotentes, **sin `WP_CLI`** (corren también
   bajo Playground), raíz con `dirname( __DIR__ )`, y lanzan `RuntimeException`
   cuando algo falla, para que `make provision` se caiga en vez de seguir a
@@ -445,7 +445,7 @@ que buscan. Sin ese fichero solo se aplican las genéricas, y el script lo avisa
 ## Definición de hecho
 
 1. `make lint` sin errores.
-2. `make test` sin fallos, y `make check-plugin` sin errores de Plugin Check.
+2. `make test` sin fallos, y `make check-plugin` sin errores ni avisos de Plugin Check.
 3. `make bundle` genera los bundles y pasan `php -l`, y `make check-snippets`
    pasa con el entorno arrancado.
 4. `make up` / provisión OK (<http://localhost:8858>, `admin` / `password`).

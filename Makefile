@@ -19,7 +19,8 @@
 WP_ENV = npx @wordpress/env
 
 SNIPPET_APP_OVERRIDES = start-if-not-running
-SNIPPET_APP_CHECK = check-public check-provision test-js test-plugin-check
+SNIPPET_APP_CHECK = check-public check-provision test-js
+PLUGIN_CHECK_SLUG = fmc-formacion
 
 include vendor/ateeducacion/wp-snippet-app-kit/make/common.mk
 
@@ -90,57 +91,8 @@ check-public: ## Comprueba que no se filtra nada que no pueda ir a un repositori
 check-provision: ## Comprueba que la provisión propaga los fallos obligatorios
 	node scripts/check-provision.mjs
 
-test-plugin-check: ## Prueba el veredicto de Plugin Check sin arrancar wp-env
-	sh tests/shell/test-check-plugin-report.sh
-
-# ─── Plugin Check ─────────────────────────────────────────────────────────────
-#
-# Plugin Check son las comprobaciones con las que WordPress.org revisa un
-# plugin: escapado tardío, saneado, consultas directas, i18n, encolados. Este
-# repositorio **no es un plugin** (ADR-0001) y no va a serlo, pero el código sí
-# es el mismo que corre dentro de WordPress, así que las comprobaciones valen.
-#
-# Para poder pasarlas se monta un envoltorio **desechable**: una carpeta de
-# plugin con una cabecera de mentira y los snippets dentro, que se crea, se
-# revisa y se borra. Nada de eso entra en el repositorio ni se despliega.
-#
-# Dos comprobaciones quedan fuera, y por escrito:
-#
-#   plugin_readme     No hay readme.txt ni lo va a haber: esto no se sube al
-#                     directorio de WordPress.org. AGENTS.md lo prohíbe.
-#   offloading_files  Las librerías se cargan desde jsDelivr con SRI, y es una
-#                     decisión tomada (ADR-0002), no un descuido.
-#
-# **Los avisos también tumban.** No se pasa `--ignore-warnings`: con esas dos
-# exclusiones el código sale a cero avisos, así que tragárselos solo serviría
-# para que el primero que aparezca no lo vea nadie. Y por eso el recuento mira
-# ERROR **y** WARNING: quitar la bandera sin contar los avisos habría sido no
-# quitarla.
-
-PLUGIN_CHECK_SLUG = fmc-formacion
-PLUGIN_CHECK_DIR = .fmc-plugin-check
-
-check-plugin: start-if-not-running bundle ## Pasa WordPress Plugin Check sobre el código de los snippets
-	@$(WP_ENV) run cli wp plugin is-installed plugin-check || $(WP_ENV) run cli wp plugin install plugin-check --color
-	@$(WP_ENV) run cli wp plugin is-active plugin-check || $(WP_ENV) run cli wp plugin activate plugin-check --color
-	@rm -rf $(PLUGIN_CHECK_DIR)
-	@mkdir -p $(PLUGIN_CHECK_DIR)/$(PLUGIN_CHECK_SLUG)
-	@cp snippets/*.php $(PLUGIN_CHECK_DIR)/$(PLUGIN_CHECK_SLUG)/
-	@php build/plugin-check-wrapper.php $(PLUGIN_CHECK_DIR)/$(PLUGIN_CHECK_SLUG)/$(PLUGIN_CHECK_SLUG).php
-	@$(WP_ENV) run cli sh -c "rm -rf wp-content/plugins/$(PLUGIN_CHECK_SLUG) && cp -R $(APP_MOUNT)/$(PLUGIN_CHECK_DIR)/$(PLUGIN_CHECK_SLUG) wp-content/plugins/$(PLUGIN_CHECK_SLUG)" > /dev/null
-	@echo "Pasando WordPress Plugin Check..."
-	@INFORME=$$(mktemp); \
-	$(WP_ENV) run cli wp plugin check $(PLUGIN_CHECK_SLUG) \
-		--exclude-checks=plugin_readme,offloading_files \
-		--format=ctrf > "$$INFORME"; \
-	ESTADO=$$?; \
-	cat "$$INFORME"; \
-	php scripts/check-plugin-report.php "$$ESTADO" "$$INFORME"; \
-	VEREDICTO=$$?; \
-	rm -f "$$INFORME"; \
-	$(WP_ENV) run cli rm -rf wp-content/plugins/$(PLUGIN_CHECK_SLUG) > /dev/null 2>&1 || true; \
-	rm -rf $(PLUGIN_CHECK_DIR); \
-	exit $$VEREDICTO
+.PHONY: check-wp-env
+check-wp-env: check-plugin
 
 # ─── Publicación ─────────────────────────────────────────────────────────────
 
@@ -176,7 +128,7 @@ capturas: ## Rehace las capturas de la ayuda (assets/help/img) y regenera su sni
 	@# Primero solo el bundle del aplicativo, para que Playground enseñe lo de
 	@# ahora: la ayuda se empaqueta al final, cuando ya existen todas sus
 	@# capturas (una nueva aún no existe aquí).
-	@php build/pack-app.php
+	@$(SNIPPET_APP) bundle --only=snippets/fmc-formacion-app.bundle.php
 	@# Con el puerto ocupado se capturaría otro sitio, quizá uno viejo: se para.
 	@if curl -s -o /dev/null 'http://127.0.0.1:$(CAPTURAS_PORT)/'; then \
 		echo "El puerto $(CAPTURAS_PORT) ya está ocupado: pare lo que lo usa o pruebe con CAPTURAS_PORT=otro."; exit 1; \
@@ -197,4 +149,4 @@ capturas: ## Rehace las capturas de la ayuda (assets/help/img) y regenera su sni
 	node scripts/help-screenshots.mjs http://127.0.0.1:$(CAPTURAS_PORT)
 	@$(MAKE) --no-print-directory bundle
 
-.PHONY: open-local-store seed-demo protect-documents test-js check-public check-provision test-plugin-check check-plugin release capturas
+.PHONY: open-local-store seed-demo protect-documents test-js check-public check-provision release capturas
