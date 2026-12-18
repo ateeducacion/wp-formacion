@@ -21,6 +21,12 @@ en el sitio de destino se hace después.
 - El workflow de PHPMD (lo corre `app-ci.yml`) y el de actualización de skills (las del kit vienen con el kit)
 - La skill `wp-project-triage`, que el kit ya no trae
 
+## [1.0.7] — 2026-12-17
+
+### Corregido
+
+- **Los recursos de un diseño se pueden subir en ZIP**, además de en PDF: los diseños migrados los traían así y no se podían reemplazar. La sección pasa a llamarse «Recursos»
+
 ## [1.0.6] — 2026-12-15
 
 ### Corregido

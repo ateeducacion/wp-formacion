@@ -123,7 +123,8 @@ final class Documents {
 	 */
 	public static function kinds(): array {
 		// Del diseño y de la escaleta se suben los editables; para conservar la
-		// versión, los recursos en PDF (issue #11).
+		// versión, los recursos en PDF (issue #11), o en un ZIP cuando son varios
+		// ficheros, como los traen los diseños migrados.
 		$texts  = array(
 			'doc'  => 'application/msword',
 			'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -174,9 +175,9 @@ final class Documents {
 				'max_mb'   => 50,
 			),
 			'support'  => array(
-				'label'    => 'Recursos en PDF',
-				'help'     => 'En PDF, para conservar la versión.',
-				'mimes'    => $pdf,
+				'label'    => 'Recursos',
+				'help'     => 'En PDF, para conservar la versión, o en ZIP si son varios ficheros.',
+				'mimes'    => array_merge( $pdf, array( 'zip' => 'application/zip' ) ),
 				'multiple' => true,
 				'max_mb'   => 50,
 			),

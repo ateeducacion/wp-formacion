@@ -6,7 +6,7 @@
  * Priority: 15
  *
  * @package Fmc
- * @version 1.0.6
+ * @version 1.0.7
  */
 
 // phpcs:disable
@@ -4747,6 +4747,7 @@ final class Documents {
 	public static function kinds(): array {
 
 
+
 		$texts  = array(
 			'doc'  => 'application/msword',
 			'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -4797,9 +4798,9 @@ final class Documents {
 				'max_mb'   => 50,
 			),
 			'support'  => array(
-				'label'    => 'Recursos en PDF',
-				'help'     => 'En PDF, para conservar la versión.',
-				'mimes'    => $pdf,
+				'label'    => 'Recursos',
+				'help'     => 'En PDF, para conservar la versión, o en ZIP si son varios ficheros.',
+				'mimes'    => array_merge( $pdf, array( 'zip' => 'application/zip' ) ),
 				'multiple' => true,
 				'max_mb'   => 50,
 			),
