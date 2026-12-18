@@ -16,6 +16,10 @@ en el sitio de destino se hace después.
 - PHP mínimo 8.3 en `composer.json`, `.phpcs.xml.dist` y la documentación
 - `summary` exige también el informe SARIF de PHPMD. Se conserva el análisis semanal y la comparación con `main` en Code Scanning.
 
+### Corregido
+
+- `make provision` conserva la incidencia de demostración vinculada a la acción formativa en ejecuciones sucesivas. Si ya hay copias, las deja intactas.
+
 ### Eliminado
 
 - `build/pack-snippet.php`, `build/pack-help.php`, `scripts/sync-snippets.php`, `scripts/snippet-check.php`, `scripts/lib/snippet-sync.php` y su test: los hace la CLI del kit (`make bundle`, `make sync-snippets`, `make check-snippets`)
