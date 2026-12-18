@@ -12,13 +12,14 @@ en el sitio de destino se hace después.
 
 ### Cambiado
 
-- **El desarrollo pasa al kit `wp-snippet-app-kit` v1.0.0**: el empaquetador (los dos bundles, el del aplicativo y el de la ayuda con sus capturas), la sincronización con Code Snippets, el `Makefile` común, los presets de PHPCS, PHPMD y PHPUnit y el workflow de CI son los compartidos (ADR-0002). El bundle de la ayuda sale idéntico y el del aplicativo cambia solo donde ya estaba previsto: una línea en blanco antes de la guarda de doble carga, los espacios al final de algunas líneas y la descripción de la cabecera. El nombre, el ámbito, la prioridad, la etiqueta y el estado en Code Snippets no cambian
+- **El desarrollo pasa al kit `wp-snippet-app-kit` v1.0.0**: el empaquetador (los dos bundles, el del aplicativo y el de la ayuda con sus capturas), la sincronización con Code Snippets, el `Makefile` común, los presets de PHPCS, PHPMD y PHPUnit y el workflow de CI son los compartidos (ADR-0034). El bundle de la ayuda sale idéntico y el del aplicativo cambia solo donde ya estaba previsto: una línea en blanco antes de la guarda de doble carga, los espacios al final de algunas líneas y la descripción de la cabecera. El nombre, el ámbito, la prioridad, la etiqueta y el estado en Code Snippets no cambian
 - PHP mínimo 8.3 en `composer.json`, `.phpcs.xml.dist` y la documentación
+- `summary` exige también el informe SARIF de PHPMD. Se conserva el análisis semanal y la comparación con `main` en Code Scanning.
 
 ### Eliminado
 
 - `build/pack-snippet.php`, `build/pack-help.php`, `scripts/sync-snippets.php`, `scripts/snippet-check.php`, `scripts/lib/snippet-sync.php` y su test: los hace la CLI del kit (`make bundle`, `make sync-snippets`, `make check-snippets`)
-- El workflow de PHPMD (lo corre `app-ci.yml`) y el de actualización de skills (las del kit vienen con el kit)
+- El workflow de actualización de skills (las del kit vienen con el kit)
 - La skill `wp-project-triage`, que el kit ya no trae
 
 ## [1.0.7] — 2026-12-17

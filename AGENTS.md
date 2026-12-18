@@ -293,15 +293,16 @@ por ámbito (`fmc_scope`) llega con el guardián `Access/`, en la fase 2 del pla
   entero al recibirlo: rojo a los cero segundos y sin un job que abrir. Eso solo
   lo dice GitHub.
 - **CI:** `ci.yml` llama a `app-ci.yml` del kit por la etiqueta de su versión
-  (ADR-0002) y añade los jobs propios: tests de JavaScript, Plugin Check,
+  ([ADR-0034](docs/adr/ADR-0034-el-kit-solo-se-instala-en-desarrollo.md)) y añade los jobs propios: tests de JavaScript, Plugin Check,
   Codecov, privacidad y provisión. El workflow común corre los mismos objetivos
   de `make` que se usan a mano, así que lo que pasa en local pasa en CI. PHPMD
-  corre dentro de ese workflow común; ya no sube su informe SARIF a code
-  scanning, así que sus avisos se ven en el log del job, no en la pestaña
-  Security.
+  corre dentro del workflow común. Además, `phpmd.yml` guarda el informe SARIF
+  en cada ejecución y los viernes. Un job aislado lo envía a Code Scanning en
+  los PR del repositorio y en la rama principal. El informe es obligatorio y
+  el envío es informativo.
 - **`main` se mezcla solo por PR** (ADR-0002), con el check `summary` de
-  `ci.yml` en verde: agrupa `ci / lint`, `ci / test`, las comprobaciones propias
-  y Plugin Check. Codecov es informativo. La regla de rama del repositorio tiene
+  `ci.yml` en verde: agrupa `ci / lint`, `ci / test`, las comprobaciones propias,
+  el informe PHPMD y Plugin Check. Codecov es informativo. La regla de rama tiene
   que exigir ese check; si los jobs cambian de nombre, hay que cambiarla
   también. Por eso `ci.yml` corre en todos los PR, también en los de solo
   documentación.

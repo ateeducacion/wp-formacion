@@ -14,7 +14,7 @@ on:
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ !contains(vars.FMC_RUNNER || '', 'self-hosted') || github.event.pull_request.head.repo.fork }}
 
 permissions: {}
 
@@ -32,13 +32,20 @@ jobs:
     # y hay que relanzarlo. En los de GitHub cada ejecución tiene su grupo y no
     # se serializa nada.
     concurrency:
-      group: ${{ contains(vars.FMC_RUNNER || '', 'self-hosted') && format('wp-env-{0}', github.repository) || format('wp-env-{0}-{1}', github.repository, github.run_id) }}
+      group: ${{ contains(vars.FMC_RUNNER || '', 'self-hosted') && !github.event.pull_request.head.repo.fork && format('wp-env-{0}', github.repository) || format('wp-env-{0}-{1}', github.repository, github.run_id) }}
       cancel-in-progress: false
     uses: ateeducacion/wp-snippet-app-kit/.github/workflows/app-ci.yml@v1.0.0
     permissions:
       contents: read
     with:
       runner: *runner
+
+  phpmd:
+    # Resolve at this commit. actionlint 1.7.12 rejects the $/ spelling.
+    uses: ./.github/workflows/phpmd.yml # zizmor: ignore[self-repository]
+    permissions:
+      contents: read
+      security-events: write
 
   checks:
     name: Comprobaciones propias
@@ -97,17 +104,20 @@ jobs:
             jq empty "${f}"
           done
       - name: Tests de los guiones de assets/js
-        run: npm run test:js
+        run: |
+          npm run test:js
+          test -s artifacts/coverage-js/lcov.info
       - name: Prueba del veredicto de Plugin Check
         run: make test-plugin-check
       # El informe se guarda también como artefacto, para leerlo sin volver a
       # correr la suite; a Codecov sube en el paso siguiente.
       - name: Guardar el informe de cobertura JS
-        if: ${{ !cancelled() && hashFiles('artifacts/coverage-js/lcov.info') != '' }}
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-js
           path: artifacts/coverage-js/
+          if-no-files-found: error
           retention-days: 30
       - name: Subir la cobertura JS a Codecov
         # Informativo: si Codecov está caído, el PR se mezcla igual. Los tests,
@@ -132,7 +142,7 @@ jobs:
     needs: [ci]
     # El mismo grupo que `ci`: en un runner propio, tampoco dos ejecuciones a la vez.
     concurrency:
-      group: ${{ contains(vars.FMC_RUNNER || '', 'self-hosted') && format('wp-env-{0}', github.repository) || format('wp-env-{0}-{1}', github.repository, github.run_id) }}
+      group: ${{ contains(vars.FMC_RUNNER || '', 'self-hosted') && !github.event.pull_request.head.repo.fork && format('wp-env-{0}', github.repository) || format('wp-env-{0}-{1}', github.repository, github.run_id) }}
       cancel-in-progress: false
     runs-on: *runner
     timeout-minutes: 25
@@ -223,7 +233,7 @@ jobs:
   summary:
     name: summary
     if: always()
-    needs: [ci, checks, plugin-check, codecov]
+    needs: [ci, checks, phpmd, plugin-check, codecov]
     runs-on: *runner
     timeout-minutes: 5
     permissions: {}
@@ -232,6 +242,7 @@ jobs:
         env:
           CI: ${{ needs.ci.result }}
           CHECKS: ${{ needs.checks.result }}
+          PHPMD: ${{ needs.phpmd.result }}
           PLUGIN: ${{ needs.plugin-check.result }}
           CODECOV: ${{ needs.codecov.result }}
         run: |
@@ -240,9 +251,10 @@ jobs:
             echo '|---|---|'
             echo "| ci | $CI |"
             echo "| Comprobaciones propias | $CHECKS |"
+            echo "| Informe PHPMD | $PHPMD |"
             echo "| Plugin Check | $PLUGIN |"
             echo "| Cobertura a Codecov (informativo) | $CODECOV |"
           } >> "$GITHUB_STEP_SUMMARY"
-          for result in "$CI" "$CHECKS" "$PLUGIN"; do
+          for result in "$CI" "$CHECKS" "$PHPMD" "$PLUGIN"; do
             [ "$result" = success ] || exit 1
           done
