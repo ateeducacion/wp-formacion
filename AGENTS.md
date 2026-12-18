@@ -293,7 +293,7 @@ por ámbito (`fmc_scope`) llega con el guardián `Access/`, en la fase 2 del pla
   entero al recibirlo: rojo a los cero segundos y sin un job que abrir. Eso solo
   lo dice GitHub.
 - **CI:** `ci.yml` llama a `app-ci.yml` del kit por la etiqueta de su versión
-  ([ADR-0034](docs/adr/ADR-0034-el-kit-solo-se-instala-en-desarrollo.md)) y añade los jobs propios: tests de JavaScript, Plugin Check,
+  (adenda a la ADR-0002) y añade los jobs propios: tests de JavaScript, Plugin Check,
   Codecov, privacidad y provisión. El workflow común corre los mismos objetivos
   de `make` que se usan a mano, así que lo que pasa en local pasa en CI. PHPMD
   corre dentro del workflow común. Además, `phpmd.yml` guarda el informe SARIF

@@ -118,3 +118,42 @@ que un sitio desplegado lo coge en la siguiente carga.
 Los slugs no cambian: `fmc_curator`, `fmc_adviser` y `fmc_training_service`
 siguen siendo los mismos, porque son identificadores y están escritos en las
 capacidades y en los perfiles ya creados.
+
+## Adenda propuesta el 2026-12-18 · Herramientas de desarrollo
+
+```yaml
+ai_assistance:
+  tool: "Codex"
+  model: "GPT-6"
+```
+
+El [PR 136](https://github.com/ateeducacion/wp-formacion/pull/136) cambia
+cómo se comparten el empaquetador de `build/`, la sincronización de `scripts/`
+y las recetas de `Makefile` de `2f1e950`. Las copias obligan a corregir por
+separado cada analizador. Distribuir una biblioteca con los snippets obligaría
+a instalarla también en los sitios de destino.
+
+La propuesta es instalar el kit con Composer en `require-dev` y mantener aquí
+el almacén privado (ADR-0025), el vocabulario, las capturas y sus comprobaciones.
+El manifiesto declara las dos salidas y la provisión. Los blueprints sincronizan
+y comprueban los registros en peticiones consecutivas antes de crear los roles,
+el vocabulario y los datos de demostración. `make check-provision` simula un
+fallo en cada paso. Solo puede fallar la instalación del idioma.
+
+La primera migración (`f10c12f`) usó la versión 1.0.0 del kit. La ayuda de la
+ADR-0026 (718 863 bytes) y el fichero de perfiles coinciden con `2f1e950`
+al compararlos con `cmp`. En el PHP del aplicativo cambiaron la descripción
+de la cabecera y espacios. Las capturas necesitan generar ese PHP antes que
+la ayuda porque las imágenes nuevas todavía no existen.
+
+El coste es mantener coordinados el lock, el workflow y el ZIP del blueprint.
+Durante el borrador se puede ensayar el mismo commit integrado en los tres
+sitios tras probar una instalación limpia y su CI, según
+[R-10.4 del kit](https://github.com/ateeducacion/wp-snippet-app-kit/blob/5bbc9d61d7a3da99d76ba7b36a1da5de1c6a2015f5cb1e3c6e70211d3746d0de/REQUIREMENTS.md).
+En un runner propio con puertos compartidos se serializa wp-env y una
+ejecución pendiente sustituida por otra puede requerir un nuevo lanzamiento.
+
+El `summary` de `.github/workflows/ci.yml` exige el workflow común, las
+comprobaciones propias y el informe SARIF. Se conserva el análisis semanal
+de `2f1e950:.github/workflows/phpmd.yml`. La cobertura y los artefactos son
+obligatorios. La entrega a Codecov y a Code Scanning es informativa.

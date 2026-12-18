@@ -172,6 +172,10 @@ try {
 		}
 	}
 
+	// The old snippet-check.php also verified the taxonomy before seeding it.
+	const manifest = JSON.parse( readFileSync( join( ROOT, 'snippet-app.json' ), 'utf8' ) );
+	expect( manifest.check.taxonomies?.includes( 'fmc_scope' ), 'Hay que comprobar fmc_scope antes de crear el vocabulario.' );
+
 	// In Playground each runPHP is a separate WordPress request too.
 	for ( const file of [ 'blueprint.json', 'blueprint-local.json' ] ) {
 		const blueprint = JSON.parse( readFileSync( join( ROOT, file ), 'utf8' ) );

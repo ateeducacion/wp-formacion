@@ -67,6 +67,9 @@
 		],
 		"post_types": [
 			"fmc_design"
+		],
+		"taxonomies": [
+			"fmc_scope"
 		]
 	}
 }
