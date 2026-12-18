@@ -8,6 +8,12 @@ lee de la cabecera superior y la escribe en el `@version` del bundle.
 `make release` crea el tag y la release en GitHub; el despliegue de los snippets
 en el sitio de destino se hace después.
 
+## [1.0.8] — 2026-12-18
+
+### Añadido
+
+- **Copia de los datos antes de cada despliegue**: `npm run backup` guarda en `.local/backups/` las opciones, los diseños, las acciones, los ponentes y las incidencias —también los de la papelera—, con sus campos y sus términos, las listas de programas, temáticas, competencias, ámbitos y zonas y los datos de asesoría de las cuentas. Los da `fmc/v1/backup`, solo a la administración y de solo lectura. Hasta ahora solo se guardaba el código
+
 ## [1.0.7] — 2026-12-17
 
 ### Corregido

@@ -6,7 +6,7 @@
  * Priority: 15
  *
  * @package Fmc
- * @version 1.0.7
+ * @version 1.0.8
  */
 
 // phpcs:disable
@@ -34,6 +34,7 @@ if ( \defined( 'FMC_BUNDLE_LOADED' ) ) {
 	return;
 }
 \define( 'FMC_BUNDLE_LOADED', true );
+\define( 'FMC_VERSION', '1.0.8' );
 
 
 
@@ -11732,6 +11733,231 @@ final class Help {
 
 namespace Fmc;
 
+use Fmc\PostType\PostTypes;
+use Fmc\Taxonomy\Taxonomies;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+if ( ! class_exists( 'Fmc\DataBackup', false ) ) {
+final class DataBackup {
+
+
+
+
+	public const PREFIX = 'fmc_';
+
+
+
+
+	public const PER_PAGE = 250;
+
+
+
+
+
+
+	public static function register(): void {
+		add_action( 'rest_api_init', array( self::class, 'routes' ) );
+	}
+
+
+
+
+
+
+	public static function routes(): void {
+		register_rest_route(
+			'fmc/v1',
+			'/backup',
+			array(
+				'methods'             => \WP_REST_Server::READABLE,
+				'callback'            => array( self::class, 'export' ),
+
+				'permission_callback' => static fn(): bool => current_user_can( 'manage_options' ),
+				'args'                => array(
+					'page' => array(
+						'type'    => 'integer',
+						'default' => 1,
+						'minimum' => 1,
+					),
+				),
+			)
+		);
+	}
+
+
+
+
+
+
+
+	public static function export( \WP_REST_Request $request ): \WP_REST_Response {
+		$page  = (int) $request['page'];
+		$query = new \WP_Query(
+			array(
+				'post_type'        => array( PostTypes::DESIGN, PostTypes::ACTION, PostTypes::SPEAKER, PostTypes::INCIDENT ),
+				'post_status'      => array_keys( get_post_stati() ),
+				'posts_per_page'   => self::PER_PAGE,
+				'paged'            => $page,
+				'orderby'          => 'ID',
+				'order'            => 'ASC',
+				'suppress_filters' => true,
+			)
+		);
+		$data  = array(
+			'version'   => self::version(),
+			'generated' => gmdate( 'c' ),
+			'site'      => home_url( '/' ),
+			'page'      => $page,
+			'pages'     => max( 1, (int) $query->max_num_pages ),
+			'total'     => (int) $query->found_posts,
+			'posts'     => self::posts( $query->posts ),
+		);
+		if ( 1 === $page ) {
+			$data['options']   = self::options();
+			$data['terms']     = self::terms();
+			$data['user_meta'] = self::user_meta();
+		}
+		$response = new \WP_REST_Response( $data );
+		$response->header( 'Cache-Control', 'no-store' );
+		return $response;
+	}
+
+
+
+
+
+
+	private static function version(): string {
+		return defined( 'FMC_VERSION' ) ? (string) FMC_VERSION : '';
+	}
+
+
+
+
+
+
+	private static function options(): array {
+		global $wpdb;
+
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT option_name, option_value FROM $wpdb->options WHERE option_name LIKE %s ORDER BY option_name", $wpdb->esc_like( self::PREFIX ) . '%' ) );
+		$out  = array();
+		foreach ( $rows as $row ) {
+			if ( str_ends_with( $row->option_name, '_lock' ) ) {
+				continue;
+			}
+			$out[ $row->option_name ] = maybe_unserialize( $row->option_value );
+		}
+		return $out;
+	}
+
+
+
+
+
+
+
+	private static function posts( array $posts ): array {
+		$out = array();
+		foreach ( $posts as $post ) {
+			$meta = array();
+			foreach ( get_post_meta( $post->ID ) as $key => $values ) {
+				$meta[ $key ] = array_map( 'maybe_unserialize', $values );
+			}
+			$terms = array();
+			foreach ( self::taxonomies() as $taxonomy ) {
+
+				$found = get_the_terms( $post, $taxonomy );
+				if ( is_array( $found ) ) {
+					$terms[ $taxonomy ] = wp_list_pluck( $found, 'slug' );
+				}
+			}
+			$out[] = array_merge(
+				$post->to_array(),
+				array(
+					'meta'  => $meta,
+					'terms' => $terms,
+				)
+			);
+		}
+		return $out;
+	}
+
+
+
+
+
+
+	private static function terms(): array {
+		$out = array();
+		foreach ( self::taxonomies() as $taxonomy ) {
+			$terms            = get_terms(
+				array(
+					'taxonomy'   => $taxonomy,
+					'hide_empty' => false,
+				)
+			);
+			$out[ $taxonomy ] = array();
+			foreach ( is_array( $terms ) ? $terms : array() as $term ) {
+				$out[ $taxonomy ][] = array_merge( $term->to_array(), array( 'meta' => get_term_meta( $term->term_id ) ) );
+			}
+		}
+		return $out;
+	}
+
+
+
+
+
+
+	private static function taxonomies(): array {
+		return array( Taxonomies::PROGRAMME, Taxonomies::TOPIC, Taxonomies::COMPETENCE, Taxonomies::SCOPE, Taxonomies::ZONE );
+	}
+
+
+
+
+
+
+	private static function user_meta(): array {
+		global $wpdb;
+
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT um.user_id, u.user_login, um.meta_key, um.meta_value FROM $wpdb->usermeta um JOIN $wpdb->users u ON u.ID = um.user_id WHERE um.meta_key LIKE %s ORDER BY um.user_id, um.meta_key", $wpdb->esc_like( self::PREFIX ) . '%' ) );
+		$out  = array();
+		foreach ( $rows as $row ) {
+			$out[] = array(
+				'user_id'    => (int) $row->user_id,
+				'user_login' => $row->user_login,
+				'meta_key'   => $row->meta_key, 
+				'meta_value' => maybe_unserialize( $row->meta_value ), 
+			);
+		}
+		return $out;
+	}
+}
+}
+
+
+
+
+
+
+
+
+namespace Fmc;
+
 use Fmc\Centre\CentreCatalogueSync;
 use Fmc\Centre\CentreSettings;
 use Fmc\Meta\MetaRegistration;
@@ -11793,6 +12019,8 @@ final class App {
 		CatalogueFeed::register();
 
 		Documents::register();
+
+		DataBackup::register();
 	}
 }
 }

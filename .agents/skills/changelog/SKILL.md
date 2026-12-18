@@ -110,6 +110,11 @@ Etiquetar **no despliega**: los snippets llegan al sitio de destino con
 `npm run snippets`, que lee el `.env` y exige `--yes` para cualquier escritura
 remota. Son dos pasos distintos y en ese orden.
 
+Antes de cualquier `push --yes`, `npm run backup` guarda la copia de los datos
+del sitio en `.local/backups/datos-AAAAMMDD-HHMM.json`; si falla o el fichero
+no está, no se despliega. La versión que trae `fmc/v1/backup` aún no lo tiene en
+el sitio: ese primer despliegue se respalda solo con el `pull` del snippet.
+
 ## 9. Avisa de que es un borrador
 
 Di qué PR entraron y en qué sección, cuáles descartaste y por qué, y recuerda

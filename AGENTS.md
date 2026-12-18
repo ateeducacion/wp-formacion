@@ -84,10 +84,10 @@ horas de sus sesiones.
 | `build/pack-help.php` | Empaquetador `assets/help/` → snippet «FMC — Ayuda», con las capturas dentro |
 | `assets/help/` | Texto de la ayuda (`ayuda.html`) y sus capturas (`img/`), que rehace `make capturas` |
 | `snippets/` | Snippets sueltos + bundle generado; sync a Code Snippets |
-| `scripts/` | Aprovisionamiento (`wp eval-file` / Playground) |
+| `scripts/` | Aprovisionamiento (`wp eval-file` / Playground) y `backup.mjs`, la copia de los datos antes de desplegar |
 | `scripts/lib/snippet-sync.php` | Librería de sincronización con Code Snippets |
 | `scripts/mu-plugins/` | mu-plugin solo de desarrollo |
-| `tests/` | PHPUnit sobre un WordPress vivo; `tests/js/`, Vitest para los guiones de `assets/js` cuando los haya |
+| `tests/` | PHPUnit sobre un WordPress vivo; `tests/js/`, Vitest para los guiones de `assets/js` y de `scripts/*.mjs` |
 | `docs/requisitos/`, `docs/adr/`, `docs/sdd/`, `docs/plan/` | Requisitos, decisiones, diseño y planes |
 | `.agents/skills/` | Skills de agentes (`.claude/skills/` lleva una copia) |
 | `CHANGELOG.md` | Versión y cambios; `make bundle` lee de ahí el `@version` |
@@ -107,6 +107,7 @@ src/Fmc/
 ├── load-order.php                Lista única y ordenada
 ├── bootstrap.php                 FMC_SRC_DIR + require de la lista + App::boot()
 ├── App.php                       Idempotente. Registra tipos, taxonomías y metas
+├── DataBackup.php                `fmc/v1/backup`: los datos del aplicativo en un JSON, para la copia previa a cada despliegue
 ├── Meta/MetaTypes.php            Tipos de valor y su saneado, uno por tipo
 ├── Meta/DesignMetaKeys.php       Claves del diseño y sus listas cerradas (tipos, modalidades)
 ├── Meta/ActionMetaKeys.php       Claves de la acción y sus listas (financiación, proceso, situación)
@@ -179,7 +180,17 @@ Ni una capa más. Si crees que hace falta otra, escribe la ADR primero.
 | Comprobar el código como lo revisaría WordPress.org | `make check-plugin` (errores **y avisos**) |
 | Publicar una versión | `make release` (tras cerrar el bloque del CHANGELOG) |
 | Mover al almacén privado los documentos subidos antes de ADR-0025 | `make protect-documents` (idempotente) |
-| Llevar un snippet al sitio de destino | `npm run snippets -- …`, siguiendo la skill `wp-code-snippets`: `list` → `diff` → `pull` → `push --dry-run` → `push --yes` solo con aprobación expresa |
+| Llevar un snippet al sitio de destino | `npm run snippets -- …`, siguiendo la skill `wp-code-snippets`: `list` → `diff` → `pull` → `npm run backup` → `push --dry-run` → `push --yes` solo con aprobación expresa |
+
+**Antes de cualquier `push --yes`, la copia de los datos.** El `pull` guarda el
+código del snippet; `npm run backup` guarda lo que se escribe en el sitio
+—opciones `fmc_`, diseños, acciones, ponentes e incidencias en cualquier estado,
+con su meta y sus términos, las listas de las taxonomías y la meta `fmc_` de las
+cuentas— desde `GET fmc/v1/backup` (solo administración) en
+`.local/backups/datos-AAAAMMDD-HHMM.json`. Se comprueba que el fichero existe; si
+el guion falla, no se despliega. El primer despliegue de la versión que trae ese
+endpoint no puede usarlo todavía (da 404): ese se respalda con el `pull`, como
+hasta ahora.
 
 Sitio local: <http://localhost:8858> (`admin` / `password`). Tests en el 8859.
 Los puertos son otros que los de eventos para poder tener los dos arrancados.

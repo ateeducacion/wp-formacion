@@ -15,7 +15,8 @@
   "scripts": {
     "wp-env": "wp-env",
     "test:js": "vitest run",
-    "snippets": "wp-code-snippets --env-file .env"
+    "snippets": "wp-code-snippets --env-file .env",
+    "backup": "node scripts/backup.mjs"
   },
   "engines": {
     "node": ">=22.14.0"

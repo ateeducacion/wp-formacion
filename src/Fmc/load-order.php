@@ -46,5 +46,6 @@ return array(
 	'PublicFront/Catalogue.php',
 	'PublicFront/CatalogueFeed.php',
 	'PublicFront/Help.php',
+	'DataBackup.php',
 	'App.php',
 );

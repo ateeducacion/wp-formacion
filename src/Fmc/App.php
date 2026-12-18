@@ -67,5 +67,7 @@ final class App {
 		CatalogueFeed::register();
 		// Los documentos se descargan por el aplicativo, no por su dirección (ADR-0025).
 		Documents::register();
+		// La copia de los datos que se guarda antes de cada despliegue.
+		DataBackup::register();
 	}
 }
