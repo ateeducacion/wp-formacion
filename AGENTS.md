@@ -78,14 +78,13 @@ horas de sus sesiones.
 | Ruta | Contenido |
 |------|-----------|
 | `src/Fmc/` | Aplicativo (fuente; `make bundle`) |
-| `src/Fmc/load-order.php` | Orden de carga: lista única, la usan bootstrap y el bundler |
+| `src/Fmc/load-order.php` | Orden de carga: lista única, la usan bootstrap y el empaquetador |
 | `src/Fmc/bootstrap.php` | Define `FMC_SRC_DIR`, recorre la lista y llama `App::boot()` |
-| `build/pack-snippet.php` | Empaquetador `src/Fmc/` → bundle |
-| `build/pack-help.php` | Empaquetador `assets/help/` → snippet «FMC — Ayuda», con las capturas dentro |
+| `snippet-app.json` | El manifiesto del kit: fuente, bundles, wp-env, provisión y comprobaciones |
+| `vendor/ateeducacion/wp-snippet-app-kit` | El kit: empaquetador, `Makefile` común, presets y CI reutilizable |
 | `assets/help/` | Texto de la ayuda (`ayuda.html`) y sus capturas (`img/`), que rehace `make capturas` |
-| `snippets/` | Snippets sueltos + bundle generado; sync a Code Snippets |
+| `snippets/` | Snippets sueltos + bundles generados; sync a Code Snippets |
 | `scripts/` | Aprovisionamiento (`wp eval-file` / Playground) |
-| `scripts/lib/snippet-sync.php` | Librería de sincronización con Code Snippets |
 | `scripts/mu-plugins/` | mu-plugin solo de desarrollo |
 | `tests/` | PHPUnit sobre un WordPress vivo; `tests/js/`, Vitest para los guiones de `assets/js` cuando los haya |
 | `docs/requisitos/`, `docs/adr/`, `docs/sdd/`, `docs/plan/` | Requisitos, decisiones, diseño y planes |
@@ -167,7 +166,7 @@ Ni una capa más. Si crees que hace falta otra, escribe la ADR primero.
 | Primera vez | `make install && make up` |
 | Cambio en `src/Fmc/` | `make bundle && make sync-snippets` (+ `make lint` / `make test`) |
 | Cambio en un snippet suelto | `make sync-snippets` |
-| Tras `make bundle`, con wp-env arrancado | `make snippet-check` (los snippets sobreviven al guardado de Code Snippets) |
+| Tras `make bundle`, con wp-env arrancado | `make check-snippets` (los snippets sobreviven al guardado de Code Snippets) |
 | Un test concreto | `make test FILE=tests/unit/test-post-types.php` o `make test FILTER=nombre_del_metodo` |
 | Cambio en `assets/help/` o en una pantalla que sale en la ayuda | `make capturas` (Playground con los datos de demostración; rehace las capturas y el snippet de la ayuda) |
 | Cambio en un guion de `assets/js/` | `make test-js` (Vitest y jsdom; la cobertura queda en `artifacts/coverage-js/`) |
@@ -177,6 +176,8 @@ Ni una capa más. Si crees que hace falta otra, escribe la ADR primero.
 | Probar sin Docker | `make playground` |
 | Antes de commit/PR | `make check` |
 | Comprobar el código como lo revisaría WordPress.org | `make check-plugin` (errores **y avisos**) |
+| Verificar referencias, skills y bundles | `make check-kit` |
+| Controles de CI sobre el sitio ya provisionado | `make check-wp-env` |
 | Publicar una versión | `make release` (tras cerrar el bloque del CHANGELOG) |
 | Mover al almacén privado los documentos subidos antes de ADR-0025 | `make protect-documents` (idempotente) |
 | Llevar un snippet al sitio de destino | `npm run snippets -- …`, siguiendo la skill `wp-code-snippets`: `list` → `diff` → `pull` → `push --dry-run` → `push --yes` solo con aprobación expresa |
@@ -273,9 +274,7 @@ por ámbito (`fmc_scope`) llega con el guardián `Access/`, en la fase 2 del pla
 - **Prefijo:** `fmc_` / `FMC_`; namespace `Fmc`; snippets `FMC — …`.
 - **Estilo:** WPCS (`wp-coding-standards/wpcs`, `<rule ref="WordPress">`),
   tabuladores, Yoda conditions, escape de salida. `make lint` / `make fix`.
-  Cubre `src/`, `snippets/`, `scripts/`, `tests/` **y `build/`**; en `build/` se
-  apagan solo las reglas que exigen `WP_Filesystem`, porque esos guiones corren
-  desde la línea de órdenes y ahí no hay WordPress.
+  Cubre `src/`, `snippets/`, `scripts/` y `tests/`.
 - **`declare(strict_types=1)` está prohibido** (ver arriba).
 - **Aplicativo:** editar solo `src/Fmc/`; no editar a mano
   `snippets/*.bundle.php` (regenerar con `make bundle`).
@@ -293,12 +292,20 @@ por ámbito (`fmc_scope`) llega con el guardián `Access/`, en la fase 2 del pla
   —`secrets`, por ejemplo— es YAML válido, pasa aquí, y GitHub rechaza el fichero
   entero al recibirlo: rojo a los cero segundos y sin un job que abrir. Eso solo
   lo dice GitHub.
-- **`main` está protegida** por una regla de rama de GitHub
-  (ADR-0002):
-  solo se mezcla por PR con una aprobación y con los checks `lint` y `test` de
-  `ci.yml` en verde. Si esos jobs cambian de nombre, hay que cambiar también la
-  regla, o ningún PR se podrá mezclar. Por eso mismo `ci.yml` corre en todos
-  los PR, también en los de solo documentación.
+- **CI:** `ci.yml` llama a `app-ci.yml` del kit (adenda a la ADR-0002).
+  `make check-kit` verifica las referencias de Composer, CI y Playground,
+  las skills y los bundles. Durante el borrador se fija un commit integrado.
+  `ci / test` ejecuta `make check-wp-env` tras provisionar y antes de medir
+  la cobertura. Cualquier error o aviso de Plugin Check hace fallar el job.
+  Los controles propios incluyen privacidad, provisión y JavaScript.
+  PHPMD corre en el workflow común. Además, `phpmd.yml` guarda el informe SARIF
+  en cada ejecución y los viernes. Un job aislado lo envía a Code Scanning en
+  los PR del repositorio y en la rama principal. El informe es obligatorio y
+  el envío es informativo.
+- **Integración:** abrir PR y comprobar `summary` (ADR-0002). Incluye
+  `ci / lint`, `ci / test`, las comprobaciones propias y el informe PHPMD.
+  Codecov es informativo. Se recomienda exigir `summary` en la regla de
+  la rama. El CI también corre en los PR de documentación.
 - **Scripts de `scripts/`:** idempotentes, **sin `WP_CLI`** (corren también
   bajo Playground), raíz con `dirname( __DIR__ )`, y lanzan `RuntimeException`
   cuando algo falla, para que `make provision` se caiga en vez de seguir a
@@ -438,8 +445,8 @@ que buscan. Sin ese fichero solo se aplican las genéricas, y el script lo avisa
 ## Definición de hecho
 
 1. `make lint` sin errores.
-2. `make test` sin fallos, y `make check-plugin` sin errores de Plugin Check.
-3. `make bundle` genera un bundle que pasa `php -l`, y `make snippet-check`
+2. `make test` sin fallos, y `make check-plugin` sin errores ni avisos de Plugin Check.
+3. `make bundle` genera los bundles y pasan `php -l`, y `make check-snippets`
    pasa con el entorno arrancado.
 4. `make up` / provisión OK (<http://localhost:8858>, `admin` / `password`).
 5. Docs actualizadas si aplica; ADR/SDD con `ai_assistance` si hubo decisión.
@@ -472,32 +479,32 @@ simbólicos no funcionan** sin habilitarlos a mano, y `gh skill` tampoco enlaza.
 Las dos carpetas se igualan con `make skills-sync`, y `make check` falla si
 difieren.
 
-**Las que hay hoy** —todas de terceros y verbatim, con su índice y su origen en
+**Las que hay hoy** —con su índice, su origen y su licencia en
 [`.agents/skills/README.md`](.agents/skills/README.md)—:
 
 | Para | Skills |
 |---|---|
 | Seguridad | `wp-plugin-security`, `github-actions-hardening` |
-| WordPress | `wp-plugin-development`, `wp-performance`, `wp-wpcli-and-ops`, `wp-project-triage`, `wp-playground`, `blueprint` |
+| WordPress | `wp-plugin-development`, `wp-performance`, `wp-wpcli-and-ops`, `wp-playground`, `blueprint` |
 | Pruebas | `playwright-cli` |
 | Despliegue | `wp-code-snippets` |
 | Propia | `changelog` — el bloque de versión y `make release` |
 
-Skills propias: créalas en `.agents/skills/<nombre>/` y ejecuta
-`make skills-sync`. Las de terceros, instálalas solo para Copilot y sincroniza
-igual:
+Las del kit se actualizan al actualizar el kit con Composer y ejecutar
+`make skills-sync`; no se tocan aquí ni se reformatean. Las propias, como
+`changelog`, se mantienen a mano en `.agents/skills/<nombre>/` y se copian con
+`make skills-sync`. Una skill de terceros que no venga del kit se instala solo
+para Copilot y se actualiza una a una desde su origen:
 
 ```bash
-gh skill add WordPress/agent-skills wp-performance --agent github-copilot
-gh skill update --all
+gh skill add <repo> <skill> --agent github-copilot
+gh skill update <skill>
 make skills-sync
 ```
 
 `gh skill` mete la procedencia en el frontmatter del `SKILL.md`. No instales
 `--agent claude-code` ni `--agent grok` en este repo: escribirían en
-`.claude/skills/` por su cuenta y la canónica dejaría de ser la de `.agents/`. Las de terceros van
-**verbatim**: no las reformatees, divergir de upstream complica
-`gh skill update`.
+`.claude/skills/` por su cuenta y la canónica dejaría de ser la de `.agents/`.
 
 ### Compatibilidad de skills
 

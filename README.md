@@ -41,7 +41,7 @@ La contraseña es `password` en todos. Los crea `scripts/seed-demo.php`.
 
 - **Docker** (wp-env)
 - **Node.js 22** (ver `.nvmrc`)
-- **PHP 8.1+** y **Composer**, para el lint y los tests en tu equipo
+- **PHP 8.3+** y **Composer**, para el lint y los tests en tu equipo
 
 ## En tu equipo
 
@@ -55,6 +55,21 @@ make up
 Sitio en <http://localhost:8858> (`admin` / `password`); tests en el 8859.
 Tras cambiar algo en `src/Fmc/`: `make bundle && make sync-snippets`. Antes de
 proponer un cambio: `make check`.
+
+`make check-kit` comprueba el lock de Composer, el workflow, el ZIP de
+Playground, las skills y los bundles. Durante el borrador se fija el mismo
+commit en los tres sitios. Cuando se publique la versión del kit, vuelve a
+`^1.0`, ejecuta `composer update ateeducacion/wp-snippet-app-kit`, fija la
+etiqueta del workflow y el ZIP de la versión del lock y repite
+`make skills-sync`, `make bundle` y `make check-kit`.
+
+Después de `make up`, ejecuta `make check-wp-env` para repetir los controles
+de CI sobre el sitio de demostración. Plugin Check exige cero errores y
+avisos.
+
+En Formación, `make capturas` prepara el PHP con `bundle
+--only=snippets/fmc-formacion-app.bundle.php` antes de abrir Playground.
+Después de tomar las capturas se regeneran los dos bundles.
 
 > **¿No vienes de desarrollo?** Empieza por
 > [Empezar a trabajar en este proyecto](docs/desarrollo-para-empezar.md).
