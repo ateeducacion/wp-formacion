@@ -184,3 +184,18 @@ La cobertura puede reconfigurar Xdebug.
 En Formación, `make capturas` prepara el PHP con `bundle
 --only=snippets/fmc-formacion-app.bundle.php` antes de abrir Playground.
 Después de tomar las capturas se regeneran los dos bundles.
+
+## Adenda — 2026-12-18 · Nombre del envoltorio de Plugin Check
+
+```yaml
+ai_assistance:
+  tool: "Codex"
+  model: "GPT-6"
+```
+
+El [PR 85 del kit](https://github.com/ateeducacion/wp-snippet-app-kit/pull/85)
+corrige el nombre del envoltorio temporal cuando el identificador tiene pocas
+letras. Se conservan el identificador y la política de avisos de este aplicativo.
+Tras la [prueba de instalación](https://github.com/ateeducacion/wp-snippet-app-kit/actions/runs/50324613159),
+el borrador actualiza Composer, el workflow y el ZIP al
+[commit integrado](https://github.com/ateeducacion/wp-snippet-app-kit/commit/d0bbc6b0cb1f532fc01c765050e65ad9932d7e0e1d57664a3ac95cd19c4dc5ed).
