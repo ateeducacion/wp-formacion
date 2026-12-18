@@ -27,6 +27,15 @@ final class SpeakerMetaKeys {
 	public const UNAVAILABLE = 'fmc_unavailable';
 	public const NOTES       = 'fmc_notes';
 	public const RECOMMENDED = 'fmc_recommended_designs';
+	public const TRAVELS     = 'fmc_travels';
+
+	/**
+	 * A speaker who belongs to a programme's mentoring team.
+	 *
+	 * Lo marca solo la coordinación (MetaRegistration::guarded()): una persona
+	 * no se apunta ella misma a la mentoría.
+	 */
+	public const MENTOR = 'fmc_mentor';
 
 	/**
 	 * Closed list of the speaker's position (ADR-0015).
@@ -106,6 +115,8 @@ final class SpeakerMetaKeys {
 			self::UNAVAILABLE  => MetaTypes::BOOL,
 			self::NOTES        => MetaTypes::TEXT,
 			self::RECOMMENDED  => MetaTypes::IDS,
+			self::TRAVELS      => MetaTypes::BOOL,
+			self::MENTOR       => MetaTypes::BOOL,
 			self::TRASH_REASON => MetaTypes::TEXT,
 			self::TRASHED_BY   => MetaTypes::INT,
 			self::TRASHED_AT   => MetaTypes::STRING,

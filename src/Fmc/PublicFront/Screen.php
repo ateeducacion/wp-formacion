@@ -37,6 +37,13 @@ final class Screen {
 	 */
 	public const ARG_SCOPE = 'fmc_ambito';
 
+	/**
+	 * The centre and the videoconference chosen in the form of an action: with
+	 * the design and the scope, they decide the order of its speakers.
+	 */
+	public const ARG_VENUE = 'fmc_centro';
+	public const ARG_VIDEO = 'fmc_video';
+
 	public const ARG_NOTICE = 'fmc_notice';
 
 	/**
