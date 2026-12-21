@@ -6,7 +6,7 @@
  * Priority: 15
  *
  * @package Fmc
- * @version 1.0.7
+ * @version 1.0.8
  */
 
 // phpcs:disable
@@ -4541,16 +4541,38 @@ final class DocumentStore {
 
 
 
-
-
 	public static function read( int $attachment_id ): ?string {
+		$handle = self::open( $attachment_id );
+		if ( null === $handle ) {
+			return null;
+		}
+		$bytes = stream_get_contents( $handle );
+		fclose( $handle ); 
+		return false === $bytes ? null : $bytes;
+	}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	public static function open( int $attachment_id ) {
 		$path = (string) get_attached_file( $attachment_id );
 		if ( '' === $path || ! file_exists( $path ) ) {
 			return null;
 		}
 		if ( ! self::is_private( $path ) ) {
-			$bytes = file_get_contents( $path ); 
-			return false === $bytes ? null : $bytes;
+			$handle = fopen( $path, 'rb' ); 
+			return false === $handle ? null : $handle;
 		}
 
 
@@ -4566,13 +4588,12 @@ final class DocumentStore {
 			}
 			usleep( 100000 );
 		}
-		$bytes = false;
+		$handle = false;
 		try {
 
 			chmod( $path, self::MODE_OPEN );
 			clearstatcache( true, $path );
-
-			$bytes = file_get_contents( $path ); 
+			$handle = fopen( $path, 'rb' ); 
 		} finally {
 			if ( ! self::close( $path ) ) {
 
@@ -4581,7 +4602,7 @@ final class DocumentStore {
 			flock( $lock, LOCK_UN );
 			fclose( $lock ); 
 		}
-		return false === $bytes ? null : $bytes;
+		return false === $handle ? null : $handle;
 	}
 
 
@@ -4791,21 +4812,21 @@ final class Documents {
 				'help'     => 'En formato editable: PPT, PPTX u ODP.',
 				'mimes'    => $slides,
 				'multiple' => true,
-				'max_mb'   => 50,
+				'max_mb'   => 250,
 			),
 			'support'  => array(
 				'label'    => 'Recursos',
 				'help'     => 'En PDF, para conservar la versión, o en ZIP si son varios ficheros.',
 				'mimes'    => array_merge( $pdf, array( 'zip' => 'application/zip' ) ),
 				'multiple' => true,
-				'max_mb'   => 50,
+				'max_mb'   => 250,
 			),
 			'extra'    => array(
 				'label'    => 'Otros documentos',
 				'help'     => 'Cualquier otro documento del diseño: PDF, DOC, DOCX, ODT o ZIP.',
 				'mimes'    => array_merge( $pdf, $texts, array( 'zip' => 'application/zip' ) ),
 				'multiple' => true,
-				'max_mb'   => 50,
+				'max_mb'   => 250,
 			),
 		);
 	}
@@ -5171,21 +5192,24 @@ final class Documents {
 		if ( 'login' === $verdict ) {
 			return array( 'redirect' => wp_login_url( self::url( $attachment_id ) ) );
 		}
-		$bytes = 'denied' === $verdict ? null : DocumentStore::read( $attachment_id );
-		if ( null !== $bytes ) {
+		$file = 'denied' === $verdict ? null : DocumentStore::open( $attachment_id );
+		if ( null !== $file ) {
 
-			$etag = self::revalidated( $attachment_id ) ? '"' . md5( $bytes ) . '"' : '';
+			$etag = self::revalidated( $attachment_id ) ? '"' . self::digest( $file ) . '"' : '';
 			if ( '' !== $etag && in_array( $etag, array_map( 'trim', explode( ',', $if_none_match ) ), true ) ) {
+				fclose( $file ); 
 				return array(
 					'status'  => 304,
 					'headers' => self::cache_headers( $attachment_id, $etag ),
 					'body'    => '',
 				);
 			}
+			$stat = fstat( $file );
 			return array(
 				'status'  => 200,
-				'headers' => self::headers( $attachment_id, strlen( $bytes ), $etag ),
-				'body'    => $bytes,
+				'headers' => self::headers( $attachment_id, false === $stat ? 0 : (int) $stat['size'], $etag ),
+				'body'    => '',
+				'file'    => $file,
 			);
 		}
 		$nocache = array();
@@ -5215,8 +5239,30 @@ final class Documents {
 		foreach ( $answer['headers'] as $line ) {
 			header( $line );
 		}
+		if ( isset( $answer['file'] ) ) {
+
+			while ( ob_get_level() > 0 ) {
+				ob_end_clean();
+			}
+			fpassthru( $answer['file'] );
+			fclose( $answer['file'] ); 
+			exit;
+		}
 		echo $answer['body']; 
 		exit;
+	}
+
+
+
+
+
+
+
+	private static function digest( $file ): string {
+		$hash = hash_init( 'md5' );
+		hash_update_stream( $hash, $file );
+		rewind( $file );
+		return hash_final( $hash );
 	}
 
 

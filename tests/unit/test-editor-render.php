@@ -773,7 +773,7 @@ class Test_Editor_Render extends WP_UnitTestCase {
 		$slides = $this->find( $body, '//input[@id="fmc-add-slides"]' )->item( 0 );
 		$this->assertSame( 'ppt,pptx,odp', $slides->getAttribute( 'data-fmc-exts' ) );
 		$php_max = (int) wp_convert_hr_to_bytes( (string) ini_get( 'upload_max_filesize' ) );
-		$this->assertSame( (string) ( $php_max > 0 ? min( 50 * MB_IN_BYTES, $php_max ) : 50 * MB_IN_BYTES ), $slides->getAttribute( 'data-fmc-max' ) );
+		$this->assertSame( (string) ( $php_max > 0 ? min( 250 * MB_IN_BYTES, $php_max ) : 250 * MB_IN_BYTES ), $slides->getAttribute( 'data-fmc-max' ) );
 		$this->assertSame( 'doc,docx,odt,pdf', $this->find( $body, '//input[@name="fmc_replace[' . $doc . ']"]' )->item( 0 )->getAttribute( 'data-fmc-exts' ) );
 		$post_max = (int) wp_convert_hr_to_bytes( (string) ini_get( 'post_max_size' ) );
 		if ( $post_max ) {
