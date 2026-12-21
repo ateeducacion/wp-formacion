@@ -5235,21 +5235,35 @@ final class Documents {
 			Screen::leave( $answer['redirect'] );
 			return;
 		}
+		self::emit( $answer );
+		exit;
+	}
+
+
+
+
+
+
+
+
+
+
+	public static function emit( array $answer, int $keep = 0 ): void {
 		status_header( $answer['status'] );
-		foreach ( $answer['headers'] as $line ) {
+
+		foreach ( headers_sent() ? array() : $answer['headers'] as $line ) {
 			header( $line );
 		}
-		if ( isset( $answer['file'] ) ) {
-
-			while ( ob_get_level() > 0 ) {
-				ob_end_clean();
-			}
-			fpassthru( $answer['file'] );
-			fclose( $answer['file'] ); 
-			exit;
+		if ( ! isset( $answer['file'] ) ) {
+			echo $answer['body']; 
+			return;
 		}
-		echo $answer['body']; 
-		exit;
+
+		while ( ob_get_level() > $keep ) {
+			ob_end_clean();
+		}
+		fpassthru( $answer['file'] );
+		fclose( $answer['file'] ); 
 	}
 
 

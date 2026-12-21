@@ -595,21 +595,35 @@ final class Documents {
 			Screen::leave( $answer['redirect'] );
 			return;
 		}
+		self::emit( $answer );
+		exit;
+	}
+
+	/**
+	 * Send an answer from {@see self::answer()}: its status, its headers and its body or file.
+	 *
+	 * Aparte de {@see self::serve()}, que acaba en `exit`, para poder probarla.
+	 *
+	 * @param array{status: int, headers: string[], body: string, file?: resource} $answer Answer to send.
+	 * @param int                                                                  $keep   Output buffers to leave open; the rest are dropped before a file.
+	 * @return void
+	 */
+	public static function emit( array $answer, int $keep = 0 ): void {
 		status_header( $answer['status'] );
-		foreach ( $answer['headers'] as $line ) {
+		// Como `status_header()`: con la salida ya empezada, las cabeceras no se pueden mandar.
+		foreach ( headers_sent() ? array() : $answer['headers'] as $line ) {
 			header( $line );
 		}
-		if ( isset( $answer['file'] ) ) {
-			// A trozos: un documento de cientos de MB no cabe en memoria.
-			while ( ob_get_level() > 0 ) {
-				ob_end_clean();
-			}
-			fpassthru( $answer['file'] );
-			fclose( $answer['file'] ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- el documento que se acaba de mandar.
-			exit;
+		if ( ! isset( $answer['file'] ) ) {
+			echo $answer['body']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- un texto fijo, como text/plain y con nosniff.
+			return;
 		}
-		echo $answer['body']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- un texto fijo, como text/plain y con nosniff.
-		exit;
+		// A trozos: un documento de cientos de MB no cabe en memoria, ni en un búfer de salida.
+		while ( ob_get_level() > $keep ) {
+			ob_end_clean();
+		}
+		fpassthru( $answer['file'] );
+		fclose( $answer['file'] ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- el documento que se acaba de mandar.
 	}
 
 	/**

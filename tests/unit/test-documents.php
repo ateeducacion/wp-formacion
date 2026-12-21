@@ -716,6 +716,28 @@ class Test_Documents extends WP_UnitTestCase {
 	}
 
 	/**
+	 * `emit()` manda el fichero a trozos, sin los búferes de salida que hubiera
+	 * abiertos, y el texto de un rechazo tal cual.
+	 */
+	public function test_emit_sends_the_file_without_output_buffers() {
+		$id    = $this->curator_design();
+		$doc   = $this->stored( $id, 'support', $this->upload( 'recurso.pdf', self::PDF ) );
+		$level = ob_get_level();
+
+		ob_start();
+		ob_start();
+		echo 'lo que hubiera antes';
+		Documents::emit( Documents::answer( $doc ), $level + 1 );
+		$this->assertSame( $level + 1, ob_get_level(), 'se ha quitado el búfer de encima' );
+		$this->assertSame( self::PDF, ob_get_clean() );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'fmc_adviser' ) ) );
+		ob_start();
+		Documents::emit( Documents::answer( $doc ), $level + 1 );
+		$this->assertSame( 'Este documento no existe o no tiene permiso para verlo.', ob_get_clean() );
+	}
+
+	/**
 	 * `serve()` manda lo que dice `answer()`: a entrar, o con su código.
 	 */
 	public function test_serve_sends_the_answer() {
