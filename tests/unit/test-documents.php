@@ -500,6 +500,22 @@ class Test_Documents extends WP_UnitTestCase {
 	}
 
 	/**
+	 * El manejador se toma con el fichero abierto y sigue leyendo cuando ya
+	 * está cerrado: la descarga va a trozos sin dejarlo abierto.
+	 */
+	public function test_open_hands_over_a_handle_with_the_file_closed() {
+		$id     = $this->curator_design();
+		$doc    = $this->stored( $id, 'support', $this->upload( 'recurso.pdf', self::PDF ) );
+		$handle = DocumentStore::open( $doc );
+
+		$this->assertIsResource( $handle );
+		$this->assertSame( DocumentStore::MODE_CLOSED, $this->mode( get_attached_file( $doc ) ) );
+		$this->assertSame( self::PDF, stream_get_contents( $handle ) );
+		fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- el del test.
+		$this->assertNull( DocumentStore::open( 0 ) );
+	}
+
+	/**
 	 * Quién descarga qué: la ficha técnica de un curso del catálogo, cualquiera;
 	 * el resto, quien puede leer el diseño, y sin sesión se pide primero.
 	 */
@@ -628,8 +644,9 @@ class Test_Documents extends WP_UnitTestCase {
 
 		$answer = Documents::answer( $doc );
 		$this->assertSame( 200, $answer['status'] );
-		$this->assertSame( self::PDF, $answer['body'] );
+		$this->assertSame( self::PDF, stream_get_contents( $answer['file'] ), 'el fichero sale por su manejador' );
 		$this->assertContains( 'Content-Length: ' . strlen( self::PDF ), $answer['headers'] );
+		$this->assertSame( DocumentStore::MODE_CLOSED, $this->mode( get_attached_file( $doc ) ), 'cerrado antes de mandarlo' );
 
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'fmc_adviser' ) ) );
 		$answer = Documents::answer( $doc );
@@ -696,6 +713,28 @@ class Test_Documents extends WP_UnitTestCase {
 		$doc = $this->stored( $id, 'support', $this->upload( 'recurso.pdf', self::PDF ) );
 		$this->assertContains( 'Cache-Control: private, no-store', Documents::answer( $doc )['headers'] );
 		$this->assertEmpty( preg_grep( '/^ETag/', Documents::answer( $doc )['headers'] ) );
+	}
+
+	/**
+	 * `emit()` manda el fichero a trozos, sin los búferes de salida que hubiera
+	 * abiertos, y el texto de un rechazo tal cual.
+	 */
+	public function test_emit_sends_the_file_without_output_buffers() {
+		$id    = $this->curator_design();
+		$doc   = $this->stored( $id, 'support', $this->upload( 'recurso.pdf', self::PDF ) );
+		$level = ob_get_level();
+
+		ob_start();
+		ob_start();
+		echo 'lo que hubiera antes';
+		Documents::emit( Documents::answer( $doc ), $level + 1 );
+		$this->assertSame( $level + 1, ob_get_level(), 'se ha quitado el búfer de encima' );
+		$this->assertSame( self::PDF, ob_get_clean() );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'fmc_adviser' ) ) );
+		ob_start();
+		Documents::emit( Documents::answer( $doc ), $level + 1 );
+		$this->assertSame( 'Este documento no existe o no tiene permiso para verlo.', ob_get_clean() );
 	}
 
 	/**

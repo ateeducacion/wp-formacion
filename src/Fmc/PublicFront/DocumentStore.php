@@ -172,22 +172,44 @@ final class DocumentStore {
 	/**
 	 * The bytes of a document, opening it only while it is read.
 	 *
-	 * Se abre (`0400`), se lee entero y se vuelve a cerrar (`0200`) en el
-	 * `finally`, antes de mandar nada por la red. Las lecturas se ponen en fila
-	 * con un cerrojo: si no, una que cierra le quitaría el fichero a otra que
-	 * lo acaba de abrir. Lo que aún no se ha movido al almacén se lee sin más.
+	 * Para los que caben en memoria: la imagen y las pruebas. La descarga usa
+	 * {@see self::open()}, que no carga el documento entero.
 	 *
 	 * @param int $attachment_id Attachment.
 	 * @return string|null Null when it is not there or could not be read.
 	 */
 	public static function read( int $attachment_id ): ?string {
+		$handle = self::open( $attachment_id );
+		if ( null === $handle ) {
+			return null;
+		}
+		$bytes = stream_get_contents( $handle );
+		fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- el documento que se acaba de leer.
+		return false === $bytes ? null : $bytes;
+	}
+
+	/**
+	 * A read-only handle on a document, opening the file only while the handle is taken.
+	 *
+	 * Se abre (`0400`), se toma el manejador y se vuelve a cerrar (`0200`) en
+	 * el `finally`, antes de mandar nada por la red. El permiso se mira al
+	 * abrir: el manejador sigue leyendo con el fichero ya cerrado, así que la
+	 * descarga va a trozos sin dejarlo abierto mientras dura ni cargarlo entero
+	 * en memoria. Las aperturas se ponen en fila con un cerrojo: si no, una que
+	 * cierra le quitaría el fichero a otra que lo acaba de abrir. Lo que aún no
+	 * se ha movido al almacén se abre sin más.
+	 *
+	 * @param int $attachment_id Attachment.
+	 * @return resource|null Null when it is not there or could not be opened.
+	 */
+	public static function open( int $attachment_id ) {
 		$path = (string) get_attached_file( $attachment_id );
 		if ( '' === $path || ! file_exists( $path ) ) {
 			return null;
 		}
 		if ( ! self::is_private( $path ) ) {
-			$bytes = file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- documento local, aún sin mover.
-			return false === $bytes ? null : $bytes;
+			$handle = fopen( $path, 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- documento local, aún sin mover.
+			return false === $handle ? null : $handle;
 		}
 
 		// ponytail: un cerrojo para todo el almacén; uno por fichero si alguna vez hay cola.
@@ -203,13 +225,12 @@ final class DocumentStore {
 			}
 			usleep( 100000 );
 		}
-		$bytes = false;
+		$handle = false;
 		try {
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- se abre solo mientras se lee (ADR-0025).
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- se abre solo mientras se toma el manejador (ADR-0025).
 			chmod( $path, self::MODE_OPEN );
 			clearstatcache( true, $path );
-			// ponytail: el documento entero en memoria (hasta 50 MB); leer a trozos si el límite de memoria se queda corto.
-			$bytes = file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- documento del almacén privado.
+			$handle = fopen( $path, 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- documento del almacén privado.
 		} finally {
 			if ( ! self::close( $path ) ) {
 				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- aviso para administración, sin ruta ni contenido.
@@ -218,7 +239,7 @@ final class DocumentStore {
 			flock( $lock, LOCK_UN );
 			fclose( $lock ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- cerrojo de las lecturas.
 		}
-		return false === $bytes ? null : $bytes;
+		return false === $handle ? null : $handle;
 	}
 
 	/**

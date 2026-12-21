@@ -172,21 +172,21 @@ final class Documents {
 				'help'     => 'En formato editable: PPT, PPTX u ODP.',
 				'mimes'    => $slides,
 				'multiple' => true,
-				'max_mb'   => 50,
+				'max_mb'   => 250,
 			),
 			'support'  => array(
 				'label'    => 'Recursos',
 				'help'     => 'En PDF, para conservar la versión, o en ZIP si son varios ficheros.',
 				'mimes'    => array_merge( $pdf, array( 'zip' => 'application/zip' ) ),
 				'multiple' => true,
-				'max_mb'   => 50,
+				'max_mb'   => 250,
 			),
 			'extra'    => array(
 				'label'    => 'Otros documentos',
 				'help'     => 'Cualquier otro documento del diseño: PDF, DOC, DOCX, ODT o ZIP.',
 				'mimes'    => array_merge( $pdf, $texts, array( 'zip' => 'application/zip' ) ),
 				'multiple' => true,
-				'max_mb'   => 50,
+				'max_mb'   => 250,
 			),
 		);
 	}
@@ -545,28 +545,31 @@ final class Documents {
 	 *
 	 * @param int    $attachment_id Attachment.
 	 * @param string $if_none_match The request's `If-None-Match`, if any.
-	 * @return array{redirect?: string, status?: int, headers?: string[], body?: string}
+	 * @return array{redirect?: string, status?: int, headers?: string[], body?: string, file?: resource}
 	 */
 	public static function answer( int $attachment_id, string $if_none_match = '' ): array {
 		$verdict = self::verdict( $attachment_id );
 		if ( 'login' === $verdict ) {
 			return array( 'redirect' => wp_login_url( self::url( $attachment_id ) ) );
 		}
-		$bytes = 'denied' === $verdict ? null : DocumentStore::read( $attachment_id );
-		if ( null !== $bytes ) {
+		$file = 'denied' === $verdict ? null : DocumentStore::open( $attachment_id );
+		if ( null !== $file ) {
 			// El 304 llega después de comprobar el permiso, nunca antes.
-			$etag = self::revalidated( $attachment_id ) ? '"' . md5( $bytes ) . '"' : '';
+			$etag = self::revalidated( $attachment_id ) ? '"' . self::digest( $file ) . '"' : '';
 			if ( '' !== $etag && in_array( $etag, array_map( 'trim', explode( ',', $if_none_match ) ), true ) ) {
+				fclose( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- no hace falta mandarlo.
 				return array(
 					'status'  => 304,
 					'headers' => self::cache_headers( $attachment_id, $etag ),
 					'body'    => '',
 				);
 			}
+			$stat = fstat( $file );
 			return array(
 				'status'  => 200,
-				'headers' => self::headers( $attachment_id, strlen( $bytes ), $etag ),
-				'body'    => $bytes,
+				'headers' => self::headers( $attachment_id, false === $stat ? 0 : (int) $stat['size'], $etag ),
+				'body'    => '',
+				'file'    => $file,
 			);
 		}
 		$nocache = array();
@@ -592,12 +595,48 @@ final class Documents {
 			Screen::leave( $answer['redirect'] );
 			return;
 		}
+		self::emit( $answer );
+		exit;
+	}
+
+	/**
+	 * Send an answer from {@see self::answer()}: its status, its headers and its body or file.
+	 *
+	 * Aparte de {@see self::serve()}, que acaba en `exit`, para poder probarla.
+	 *
+	 * @param array{status: int, headers: string[], body: string, file?: resource} $answer Answer to send.
+	 * @param int                                                                  $keep   Output buffers to leave open; the rest are dropped before a file.
+	 * @return void
+	 */
+	public static function emit( array $answer, int $keep = 0 ): void {
 		status_header( $answer['status'] );
-		foreach ( $answer['headers'] as $line ) {
+		// Como `status_header()`: con la salida ya empezada, las cabeceras no se pueden mandar.
+		foreach ( headers_sent() ? array() : $answer['headers'] as $line ) {
 			header( $line );
 		}
-		echo $answer['body']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- el fichero, o un texto fijo: se sirve como descarga o como text/plain, siempre con nosniff.
-		exit;
+		if ( ! isset( $answer['file'] ) ) {
+			echo $answer['body']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- un texto fijo, como text/plain y con nosniff.
+			return;
+		}
+		// A trozos: un documento de cientos de MB no cabe en memoria, ni en un búfer de salida.
+		while ( ob_get_level() > $keep ) {
+			ob_end_clean();
+		}
+		fpassthru( $answer['file'] );
+		fclose( $answer['file'] ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- el documento que se acaba de mandar.
+	}
+
+	/**
+	 * MD5 of an open document, leaving the handle at its start.
+	 *
+	 * @param resource $file Handle from {@see DocumentStore::open()}.
+	 * @return string
+	 */
+	private static function digest( $file ): string {
+		$hash = hash_init( 'md5' );
+		hash_update_stream( $hash, $file );
+		rewind( $file );
+		return hash_final( $hash );
 	}
 
 	/**
