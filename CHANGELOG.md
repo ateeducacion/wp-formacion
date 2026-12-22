@@ -27,6 +27,13 @@ en el sitio de destino se hace después.
 - El workflow de actualización de skills (las del kit vienen con el kit)
 - La skill `wp-project-triage`, que el kit ya no trae
 
+## [1.0.8] — 2026-12-21
+
+### Cambiado
+
+- **Las presentaciones, los recursos y los otros documentos de un diseño admiten hasta 250 MB cada uno**, no 50. Si el servidor tiene un límite de subida menor, la ficha enseña ese
+- **Los documentos se descargan a trozos**, sin cargarlos enteros en memoria: uno grande ya no agota la memoria de PHP
+
 ## [1.0.7] — 2026-12-17
 
 ### Corregido
