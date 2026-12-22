@@ -18,7 +18,6 @@
 # por defecto; aquí manda la del aplicativo.
 WP_ENV = npx @wordpress/env
 
-SNIPPET_APP_OVERRIDES = start-if-not-running
 SNIPPET_APP_CHECK = check-public check-provision test-js
 PLUGIN_CHECK_SLUG = fmc-formacion
 
@@ -47,15 +46,8 @@ open-local-store:
 	@DIR="$$($(WP_ENV) status 2>/dev/null | sed -n 's/.*install path: //p')/WordPress/wp-content/uploads/fmc-private"; \
 	[ ! -d "$$DIR" ] || chmod -R u+r "$$DIR"
 
-# El del kit no abre el almacén antes de arrancar; este sí, y por eso se
-# redefine (ADR-0025).
-start-if-not-running: check-docker open-local-store
-	@if [ "$$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$(APP_PORT))" = "000" ]; then \
-		echo "El entorno no está en marcha. Arrancando wp-env..."; \
-		$(WP_ENV) start --update; \
-	else \
-		echo "El entorno ya está en marcha en el puerto $(APP_PORT); no se arranca de nuevo."; \
-	fi
+# El kit pone la receta; aquí solo se abre antes el almacén (ADR-0025).
+start-if-not-running: open-local-store
 
 # La copia de los tests no puede leer un documento cerrado en 0200 (ADR-0025).
 test coverage: open-local-store
