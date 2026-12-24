@@ -1011,51 +1011,15 @@ describe( 'los ponentes de la acción', () => {
 		delete window.Swal;
 	} );
 
-	function texts() {
-		return Array.prototype.map.call( document.querySelectorAll( '[data-fmc-speakers] option' ), ( o ) => o.textContent );
-	}
-
-	it( 'la estrella sigue al diseño elegido', () => {
-		const design = document.querySelector( 'select[name="f[fmc_design_id]"]' );
-		design.value = '9';
-		design.dispatchEvent( new Event( 'change', { bubbles: true } ) );
-		expect( texts() ).toEqual( [ 'Ana', 'Zoe', 'Bea · No disponible' ] );
-		design.value = '7';
-		design.dispatchEvent( new Event( 'change', { bubbles: true } ) );
-		expect( texts() ).toEqual( [ '★ Zoe', 'Ana', 'Bea · No disponible' ] );
-	} );
-
-	it( 'al elegir el diseño, sus recomendados suben arriba; los demás, por nombre y los no disponibles al final', () => {
-		const list = document.querySelector( '[data-fmc-speakers]' );
-		list.insertAdjacentHTML( 'beforeend', '<option value="4" data-fmc-for="9">Luis</option>' );
-		const design = document.querySelector( 'select[name="f[fmc_design_id]"]' );
-		design.value = '9';
-		design.dispatchEvent( new Event( 'change', { bubbles: true } ) );
-		expect( texts() ).toEqual( [ '★ Luis', 'Ana', 'Zoe', 'Bea · No disponible' ] );
-		design.value = '';
-		design.dispatchEvent( new Event( 'change', { bubbles: true } ) );
-		expect( texts() ).toEqual( [ 'Ana', 'Luis', 'Zoe', 'Bea · No disponible' ] );
-	} );
-
-	it( 'con Tom Select, también cambia su copia de la opción', () => {
-		const ts = { updateOption: vi.fn(), options: { 1: { $order: 0 } }, clearCache: vi.fn() };
-		document.querySelector( '[data-fmc-speakers]' ).tomselect = ts;
-		const design = document.querySelector( 'select[name="f[fmc_design_id]"]' );
-		design.value = '9';
-		design.dispatchEvent( new Event( 'change', { bubbles: true } ) );
-		expect( ts.updateOption ).toHaveBeenCalledWith( '1', expect.objectContaining( { value: '1', text: 'Zoe' } ) );
-		expect( ts.clearCache ).toHaveBeenCalled();
-	} );
-
-	it( 'cada ponente, en dos líneas: nombre con etiquetas y, debajo, isla, cargo y lo impartido', () => {
+	it( 'cada ponente, en dos líneas: nombre con etiquetas y, debajo, isla, si se desplaza, cargo, horas y lo impartido', () => {
 		const escape = ( t ) => String( t ).replace( /&/g, '&amp;' ).replace( /</g, '&lt;' ).replace( />/g, '&gt;' ).replace( /"/g, '&quot;' );
 		const [ zoe, ana, bea ] = document.querySelectorAll( '[data-fmc-speakers] option' );
-		Object.assign( zoe.dataset, { fmcName: 'Zoe', fmcZone: 'Norte', fmcRole: 'Docente jubilado', fmcGiven: '3 acciones' } );
+		Object.assign( zoe.dataset, { fmcName: 'Zoe', fmcZone: 'Norte', fmcTravel: 'Se desplaza', fmcRole: 'Docente jubilado', fmcHours: '12 h en el programa', fmcGiven: '3 acciones', fmcMentor: '1' } );
 
 		const star = window.fmcApp.speakerHtml( { text: '★ Zoe · Norte', $option: zoe }, escape );
 		expect( star ).toContain( 'bi-star-fill' );
-		expect( star ).toContain( '<strong>Zoe</strong> <span class="badge fmc-rec">Recomendado</span>' );
-		expect( star ).toContain( '<div class="small text-secondary">Norte · Docente jubilado · 3 acciones</div>' );
+		expect( star ).toContain( '<strong>Zoe</strong> <span class="badge fmc-rec">Recomendado</span> <span class="badge text-bg-info">Mentoría</span>' );
+		expect( star ).toContain( '<div class="small text-secondary">Norte · Se desplaza · Docente jubilado · 12 h en el programa · 3 acciones</div>' );
 
 		expect( window.fmcApp.speakerHtml( { text: 'Ana', $option: ana }, escape ) ).toBe( '<div class="fmc-person"><div><strong>Ana</strong></div></div>' );
 
@@ -1130,6 +1094,84 @@ describe( 'lo que ya no se elige se lee en cursiva', () => {
 	} );
 } );
 
+describe( 'el orden de los ponentes sigue al diseño, al centro y a la videoconferencia', () => {
+	const ficha = `<form class="fmc-form" method="post" action="/">
+		<input name="fmc_id" value="40"><input name="fmc_type" value="fmc_action">
+		<div class="col-12"><select name="f[fmc_design_id]" data-fmc-refreshes="f[fmc_speakers]" data-fmc-arg="fmc_diseno">
+			<option value="">—</option><option value="7" selected>Uno</option><option value="9">Otro</option>
+		</select></div>
+		<div class="col-12 col-md-6"><select name="f[tax:fmc_scope]" data-fmc-refreshes="f[fmc_venue_code],f[fmc_speakers]" data-fmc-arg="fmc_ambito">
+			<option value="">—</option><option value="12" selected>Norte</option>
+		</select></div>
+		<div class="col-12 col-md-8"><select name="f[fmc_venue_code]" data-fmc-refreshes="f[fmc_speakers]" data-fmc-arg="fmc_centro"><option value="">—</option></select></div>
+		<div class="col-12 col-md-4"><input type="hidden" name="f[fmc_videoconference]" value="0"><input type="checkbox" name="f[fmc_videoconference]" value="1" data-fmc-refreshes="f[fmc_speakers]" data-fmc-arg="fmc_video"></div>
+		<div class="col-12"><input type="hidden" name="f[fmc_speakers][]" value=""><select multiple name="f[fmc_speakers][]" data-fmc-speakers="f[fmc_design_id]">
+			<option value="1" selected>Zoe</option><option value="2">Ana</option><option value="3" selected>Bea</option>
+		</select></div>
+	</form>`;
+	const fresca = '<div class="col-12"><select multiple name="f[fmc_speakers][]" data-fmc-speakers="f[fmc_design_id]">'
+		+ '<option value="2" selected>★ Ana</option><option value="3">Bea</option><option value="1">Zoe</option></select><div class="form-text">El orden ayuda a repartir</div></div>';
+
+	beforeEach( async () => {
+		document.body.innerHTML = ficha;
+		window.fetch = vi.fn().mockResolvedValue( { text: () => Promise.resolve( fresca ) } );
+		await load();
+	} );
+	afterEach( () => {
+		detach();
+		vi.restoreAllMocks();
+	} );
+
+	function speakers() {
+		return Array.prototype.map.call( document.querySelectorAll( 'select[name="f[fmc_speakers][]"] option' ), ( o ) => o.textContent + ( o.selected ? '*' : '' ) );
+	}
+
+	it( 'al cambiar el diseño se pide la lista con lo que hay puesto en la ficha, y lo elegido se queda', async () => {
+		const design = document.querySelector( '[name="f[fmc_design_id]"]' );
+		design.value = '9';
+		design.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+
+		const url = new URL( window.fetch.mock.calls[ 0 ][ 0 ] );
+		expect( url.searchParams.get( 'fmc_edit' ) ).toBe( '40' );
+		expect( url.searchParams.get( 'fmc_diseno' ) ).toBe( '9' );
+		expect( url.searchParams.get( 'fmc_ambito' ) ).toBe( '12' );
+		expect( url.searchParams.get( 'fmc_centro' ) ).toBe( '0' );
+		expect( url.searchParams.get( 'fmc_video' ) ).toBe( '0' );
+
+		// En el orden nuevo, con lo que había elegido en la ficha y no lo guardado.
+		await vi.waitFor( () => {
+			expect( speakers() ).toEqual( [ '★ Ana', 'Bea*', 'Zoe*' ] );
+		} );
+		expect( document.body.textContent ).toContain( 'El orden ayuda a repartir' );
+	} );
+
+	it( 'quitar a todos también se queda', async () => {
+		document.querySelectorAll( 'select[name="f[fmc_speakers][]"] option' ).forEach( ( o ) => {
+			o.selected = false;
+		} );
+		const video = document.querySelector( 'input[type="checkbox"]' );
+		video.checked = true;
+		video.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+
+		expect( new URL( window.fetch.mock.calls[ 0 ][ 0 ] ).searchParams.get( 'fmc_video' ) ).toBe( '1' );
+		await vi.waitFor( () => {
+			expect( speakers() ).toEqual( [ '★ Ana', 'Bea', 'Zoe' ] );
+		} );
+	} );
+
+	it( 'el ámbito trae, en una sola petición, los centros y los ponentes', async () => {
+		const scope = document.querySelector( '[name="f[tax:fmc_scope]"]' );
+		scope.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		expect( window.fetch ).toHaveBeenCalledOnce();
+		await vi.waitFor( () => {
+			expect( speakers()[ 0 ] ).toBe( '★ Ana' );
+		} );
+		// La respuesta no trae centros: se deja el campo que había.
+		expect( document.querySelector( '[name="f[fmc_venue_code]"]' ) ).not.toBeNull();
+		expect( document.querySelector( '[aria-busy]' ) ).toBeNull();
+	} );
+} );
+
 describe( 'la asesoría pone el ámbito y el ámbito trae sus centros', () => {
 	const ficha = `<form class="fmc-form" method="post" action="/">
 		<input name="fmc_id" value="0"><input name="fmc_type" value="fmc_action">
@@ -1137,7 +1179,7 @@ describe( 'la asesoría pone el ámbito y el ámbito trae sus centros', () => {
 			<option value="">—</option>
 			<option value="7" data-fmc-value="12">Ana · TIC</option>
 		</select></div>
-		<div class="col-12 col-md-6"><select name="f[tax:fmc_scope]" data-fmc-refreshes="f[fmc_venue_code]">
+		<div class="col-12 col-md-6"><select name="f[tax:fmc_scope]" data-fmc-refreshes="f[fmc_venue_code]" data-fmc-arg="fmc_ambito">
 			<option value="">—</option><option value="12">Centro de formación Norte</option>
 		</select></div>
 		<div class="col-12 col-md-8"><select name="f[fmc_venue_code]"><option value="">—</option><option value="38000001">CEIP Lejano (38000001)</option></select></div>
