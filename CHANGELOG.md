@@ -27,6 +27,12 @@ en el sitio de destino se hace después.
 - El workflow de actualización de skills (las del kit vienen con el kit)
 - La skill `wp-project-triage`, que el kit ya no trae
 
+## [1.0.9] — 2026-12-24
+
+### Seguridad
+
+- **El mapa del sitio de usuarios no enseña a quien solo firma diseños.** El catálogo público se ve igual
+
 ## [1.0.8] — 2026-12-21
 
 ### Cambiado
