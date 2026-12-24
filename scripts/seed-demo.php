@@ -62,9 +62,19 @@ function fmc_seed_user( string $login, string $role, string $name ): int {
  * @return int Post ID.
  */
 function fmc_seed_post( array $post, array $meta, array $terms = array() ): int {
-	$found = get_page_by_path( (string) $post['post_name'], OBJECT, (string) $post['post_type'] );
+	// An incident's parent is an action, so its slug alone is not a page path.
+	$found = get_posts(
+		array(
+			'post_type'     => $post['post_type'],
+			'post_name__in' => array( $post['post_name'] ),
+			'post_parent'   => $post['post_parent'] ?? 0,
+			'post_status'   => get_post_stati(),
+			'numberposts'   => 1,
+			'fields'        => 'ids',
+		)
+	);
 	if ( $found ) {
-		return (int) $found->ID;
+		return (int) $found[0];
 	}
 	$id = (int) wp_insert_post( $post + array( 'meta_input' => $meta ) );
 	foreach ( $terms as $taxonomy => $slug ) {

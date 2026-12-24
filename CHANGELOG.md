@@ -8,6 +8,27 @@ lee de la cabecera superior y la escribe en el `@version` del bundle.
 `make release` crea el tag y la release en GitHub; el despliegue de los snippets
 en el sitio de destino se hace después.
 
+## [Unreleased]
+
+## [1.0.10] — 2026-12-24
+
+### Cambiado
+
+- El kit se encarga de Plugin Check y de validar el informe. `make check-kit` verifica las referencias y los archivos generados. `make check-wp-env` aprovecha la provisión de PHPUnit. En Formación, `make capturas` prepara el PHP con `bundle --only=snippets/fmc-formacion-app.bundle.php` antes de abrir Playground. Después de tomar las capturas se regeneran los dos bundles.
+- **El desarrollo pasa al kit `wp-snippet-app-kit`**. El empaquetador (los dos bundles, el del aplicativo y el de la ayuda con sus capturas), la sincronización con Code Snippets, el `Makefile` común, los presets de PHPCS, PHPMD y PHPUnit y el workflow de CI son los compartidos (adenda a la ADR-0002). El bundle de la ayuda sale idéntico y el del aplicativo cambia solo donde ya estaba previsto: líneas en blanco, espacios al final de algunas líneas y la descripción de la cabecera. El nombre, el ámbito, la prioridad, la etiqueta y el estado en Code Snippets no cambian
+- PHP mínimo 8.3 en `composer.json`, `.phpcs.xml.dist` y la documentación
+- `summary` exige también el informe SARIF de PHPMD. Se conserva el análisis semanal y la comparación con `main` en Code Scanning.
+
+### Corregido
+
+- `make provision` conserva la incidencia de demostración vinculada a la acción formativa en ejecuciones sucesivas. Si ya hay copias, las deja intactas.
+
+### Eliminado
+
+- `build/pack-snippet.php`, `build/pack-help.php`, `scripts/sync-snippets.php`, `scripts/snippet-check.php`, `scripts/lib/snippet-sync.php` y su test: los hace la CLI del kit (`make bundle`, `make sync-snippets`, `make check-snippets`)
+- El workflow de actualización de skills (las del kit vienen con el kit)
+- La skill `wp-project-triage`, que el kit ya no trae
+
 ## [1.0.9] — 2026-12-24
 
 ### Seguridad

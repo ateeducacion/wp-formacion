@@ -1,7 +1,12 @@
 <?xml version="1.0"?>
+<!--
+  The template of an app's phpunit.xml.dist (R-9.3): PHPUnit cannot inherit a
+  configuration, so each app keeps a copy. An app with fixtures of its own
+  points bootstrap at a file of its own that requires the kit's first.
+-->
 <phpunit
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-  bootstrap="tests/bootstrap.php"
+  bootstrap="vendor/ateeducacion/wp-snippet-app-kit/config/bootstrap.php"
   backupGlobals="false"
   colors="true"
   xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/9.6/phpunit.xsd">
