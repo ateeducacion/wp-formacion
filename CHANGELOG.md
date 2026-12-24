@@ -8,6 +8,12 @@ lee de la cabecera superior y la escribe en el `@version` del bundle.
 `make release` crea el tag y la release en GitHub; el despliegue de los snippets
 en el sitio de destino se hace después.
 
+## [1.0.9] — 2026-12-24
+
+### Seguridad
+
+- **El mapa del sitio de usuarios no enseña a quien solo firma diseños.** El catálogo público se ve igual
+
 ## [1.0.8] — 2026-12-21
 
 ### Cambiado

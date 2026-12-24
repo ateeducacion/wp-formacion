@@ -46,6 +46,33 @@ class Test_Post_Types extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Finalizar un diseño no pone la cuenta de quien lo firma en el mapa del
+	 * sitio de usuarios; quien firma entradas del sitio sigue saliendo.
+	 */
+	public function test_signing_a_design_puts_nobody_in_the_user_sitemap() {
+		$cuentas = array();
+		foreach ( array( PostTypes::DESIGN, 'post' ) as $type ) {
+			$cuentas[ $type ] = (int) self::factory()->user->create();
+			self::factory()->post->create(
+				array(
+					'post_type'   => $type,
+					'post_status' => 'publish',
+					'post_author' => $cuentas[ $type ],
+				)
+			);
+		}
+
+		remove_filter( 'wp_sitemaps_users_query_args', array( PostTypes::class, 'leave_out_of_user_sitemap' ) );
+		$mapa = wp_list_pluck( ( new WP_Sitemaps_Users() )->get_url_list( 1 ), 'loc' );
+		$this->assertContains( get_author_posts_url( $cuentas[ PostTypes::DESIGN ] ), $mapa, 'sin el filtro, WordPress la enseña' );
+
+		PostTypes::register();
+		$mapa = wp_list_pluck( ( new WP_Sitemaps_Users() )->get_url_list( 1 ), 'loc' );
+		$this->assertContains( get_author_posts_url( $cuentas['post'] ), $mapa );
+		$this->assertNotContains( get_author_posts_url( $cuentas[ PostTypes::DESIGN ] ), $mapa );
+	}
+
+	/**
 	 * La asesoría consulta los diseños finalizados y no escribe ninguno, ni los
 	 * suyos de antes; los borradores y el histórico no los lee (ADR-0017).
 	 */

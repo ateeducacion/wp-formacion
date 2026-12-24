@@ -6,7 +6,7 @@
  * Priority: 10
  *
  * @package Fmc
- * @version 1.0.8
+ * @version 1.0.9
  */
 
 // phpcs:disable
