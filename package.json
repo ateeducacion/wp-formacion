@@ -9,7 +9,7 @@
     "playwright": "1.66.1",
     "sweetalert2": "11.26.25",
     "tom-select": "2.6.2",
-    "vite": "^8.4.4",
+    "vite": "^8.4.5",
     "vitest": "^5.0.2"
   },
   "scripts": {
