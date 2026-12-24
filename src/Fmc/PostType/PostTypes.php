@@ -86,6 +86,20 @@ final class PostTypes {
 	}
 
 	/**
+	 * Signing a design does not list anybody in the user sitemap.
+	 *
+	 * El catálogo es público; quién lo escribe, no. La lista de tipos no se queda
+	 * vacía, que para WordPress sería «todas las cuentas»: `post` siempre está.
+	 *
+	 * @param array<string, mixed> $args WP_User_Query arguments.
+	 * @return array<string, mixed>
+	 */
+	public static function leave_out_of_user_sitemap( $args ) {
+		$args['has_published_posts'] = array_values( array_diff( (array) $args['has_published_posts'], array( self::DESIGN ) ) );
+		return $args;
+	}
+
+	/**
 	 * Register the post types.
 	 *
 	 * @return void
@@ -112,6 +126,8 @@ final class PostTypes {
 				)
 			);
 		}
+
+		add_filter( 'wp_sitemaps_users_query_args', array( self::class, 'leave_out_of_user_sitemap' ) );
 
 		// No es interno: entra en las consultas `any` y en los listados del
 		// escritorio, porque un histórico se sigue consultando.

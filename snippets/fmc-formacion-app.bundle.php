@@ -6,7 +6,7 @@
  * Priority: 15
  *
  * @package Fmc
- * @version 1.0.8
+ * @version 1.0.9
  */
 
 // phpcs:disable
@@ -1561,6 +1561,20 @@ final class PostTypes {
 
 
 
+
+
+
+
+	public static function leave_out_of_user_sitemap( $args ) {
+		$args['has_published_posts'] = array_values( array_diff( (array) $args['has_published_posts'], array( self::DESIGN ) ) );
+		return $args;
+	}
+
+
+
+
+
+
 	public static function register(): void {
 		foreach ( self::definitions() as $type => $def ) {
 			register_post_type(
@@ -1583,6 +1597,8 @@ final class PostTypes {
 				)
 			);
 		}
+
+		add_filter( 'wp_sitemaps_users_query_args', array( self::class, 'leave_out_of_user_sitemap' ) );
 
 
 
