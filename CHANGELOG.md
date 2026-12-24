@@ -10,6 +10,8 @@ en el sitio de destino se hace después.
 
 ## [Unreleased]
 
+## [1.0.10] — 2026-12-24
+
 ### Cambiado
 
 - El kit se encarga de Plugin Check y de validar el informe. `make check-kit` verifica las referencias y los archivos generados. `make check-wp-env` aprovecha la provisión de PHPUnit. En Formación, `make capturas` prepara el PHP con `bundle --only=snippets/fmc-formacion-app.bundle.php` antes de abrir Playground. Después de tomar las capturas se regeneran los dos bundles.
