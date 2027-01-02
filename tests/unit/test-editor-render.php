@@ -934,13 +934,13 @@ class Test_Editor_Render extends WP_UnitTestCase {
 		}
 		$this->assertSame( array( '★ Zoe', 'Ana · Norte · 1 acción', 'Bea · No disponible' ), $options );
 
-		// Lo que lee fmc-app.js: el diseño del que depende la estrella, para
-		// qué diseños se recomienda a cada cual, quién no está y sus observaciones.
+		// Lo que lee fmc-app.js: quién no está y sus observaciones. La estrella
+		// la pone el servidor, que vuelve a pintar la lista al cambiar el diseño.
 		$this->assertCount( 1, $this->find( $body, '//select[@data-fmc-speakers="f[' . A::DESIGN_ID . ']"]' ) );
-		$this->assertCount( 1, $this->find( $body, '//option[@value="' . $zoe . '"][@data-fmc-for="' . $design . '"]' ) );
+		$this->assertCount( 1, $this->find( $body, '//select[@name="f[' . A::DESIGN_ID . ']"][@data-fmc-refreshes="f[' . A::SPEAKERS . ']"][@data-fmc-arg="' . Screen::ARG_DESIGN . '"]' ) );
 		$this->assertCount( 1, $this->find( $body, '//option[@value="' . $bea . '"][@data-fmc-off="1"][@data-fmc-note="De baja hasta junio"]' ) );
 		$this->assertCount( 1, $this->find( $body, '//option[@value="' . $ana . '"][@data-fmc-name="Ana"][@data-fmc-zone="Norte"][@data-fmc-given="1 acción"]' ) );
-		$this->assertCount( 0, $this->find( $body, '//option[@value="' . $ana . '"][@data-fmc-off or @data-fmc-note or @data-fmc-for]' ) );
+		$this->assertCount( 0, $this->find( $body, '//option[@value="' . $ana . '"][@data-fmc-off or @data-fmc-note or @data-fmc-mentor or @data-fmc-hours]' ) );
 
 		// Con documento, sale con tres asteriscos, y entero en ningún sitio.
 		update_post_meta( $ana, SpeakerMetaKeys::ID_NUMBER, '12345678Z' );

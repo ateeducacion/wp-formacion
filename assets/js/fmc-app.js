@@ -73,8 +73,9 @@
 
 	// Un ponente en la lista, en dos líneas: el nombre con sus etiquetas
 	// (recomendado, no disponible, el bocadillo de las observaciones) y,
-	// debajo, isla, cargo y lo que ha impartido. Recomendado es lo que dice el
-	// texto de la opción, que markRecommended() pone al día con el diseño.
+	// debajo, isla, si se desplaza, cargo, horas en el programa y lo que ha
+	// impartido. Recomendado es lo que dice el texto de la opción, que el
+	// servidor pone según el diseño y vuelve a pintar al cambiarlo.
 	function speakerParts( data, escape ) {
 		const set = ( data.$option && data.$option.dataset ) || {};
 		const recommended = /^★ /.test( data.text );
@@ -84,9 +85,9 @@
 			// El documento, con tres asteriscos: distingue a dos que se llaman igual.
 			doc: set.fmcDoc ? ' <span class="small text-secondary fmc-doc">' + escape( set.fmcDoc ) + '</span>' : '',
 			star: recommended ? '<i class="bi bi-star-fill fmc-star" title="Recomendado para este diseño" aria-label="Recomendado"></i> ' : '',
-			tags: ( recommended ? ' <span class="badge fmc-rec">Recomendado</span>' : '' ) + ( set.fmcOff ? ' <span class="badge text-bg-secondary">No disponible</span>' : '' ),
+			tags: ( recommended ? ' <span class="badge fmc-rec">Recomendado</span>' : '' ) + ( set.fmcMentor ? ' <span class="badge text-bg-info">Mentoría</span>' : '' ) + ( set.fmcOff ? ' <span class="badge text-bg-secondary">No disponible</span>' : '' ),
 			note: set.fmcNote ? ' <i class="bi bi-chat-left-text fmc-note-icon" data-bs-toggle="tooltip" title="' + escape( set.fmcNote ) + '" aria-label="' + escape( 'Observaciones: ' + set.fmcNote ) + '"></i>' : '',
-			facts: [ set.fmcZone, set.fmcRole, set.fmcGiven ].filter( Boolean ).map( escape ).join( ' · ' ),
+			facts: [ set.fmcZone, set.fmcTravel, set.fmcRole, set.fmcHours, set.fmcGiven ].filter( Boolean ).map( escape ).join( ' · ' ),
 		};
 	}
 
@@ -129,41 +130,6 @@
 			link.textContent = 'Ver la ficha del diseño';
 			box.append( ' ', link );
 		}
-	}
-
-	// La estrella del recomendado sigue al diseño elegido, sin recargar, y los
-	// recomendados suben arriba del todo; después, por nombre, y los no
-	// disponibles al final, como los ordena el servidor.
-	function markRecommended( form ) {
-		form.querySelectorAll( 'select[data-fmc-speakers]' ).forEach( function ( s ) {
-			const design = valuesOf( form, s.dataset.fmcSpeakers )[ 0 ] || '';
-			const options = Array.prototype.slice.call( s.options );
-			options.forEach( function ( o ) {
-				const wanted = ( o.dataset.fmcFor || '' ).split( ',' );
-				o.textContent = ( design && wanted.indexOf( design ) !== -1 ? '★ ' : '' ) + o.textContent.replace( /^★ /, '' );
-			} );
-			const starred = function ( o ) {
-				return /^★ /.test( o.textContent ) ? 1 : 0;
-			};
-			const off = function ( o ) {
-				return o.dataset.fmcOff ? 1 : 0;
-			};
-			options.sort( function ( a, b ) {
-				return ( starred( b ) - starred( a ) ) || ( off( a ) - off( b ) ) || a.textContent.localeCompare( b.textContent, 'es' );
-			} );
-			options.forEach( function ( o, i ) {
-				s.appendChild( o );
-				if ( s.tomselect ) {
-					s.tomselect.updateOption( o.value, { value: o.value, text: o.textContent, $option: o } );
-					if ( s.tomselect.options[ o.value ] ) {
-						s.tomselect.options[ o.value ].$order = i;
-					}
-				}
-			} );
-			if ( s.tomselect && s.tomselect.clearCache ) {
-				s.tomselect.clearCache();
-			}
-		} );
 	}
 
 	// Un solo tooltip de Bootstrap, delegado: vale para lo que se pinte después,
@@ -246,16 +212,19 @@
 		return true;
 	}
 
-	// Qué centros se ofrecen lo decide el ámbito, y lo decide el servidor: al
-	// cambiarlo se vuelve a pedir la ficha y se cambia solo ese campo, con su
-	// línea de ayuda. Sin guion, el ámbito guardado es el que acota la lista,
-	// como siempre.
+	// Lo que ofrecen unos campos lo decide el servidor con lo que hay en otros:
+	// los centros, con el ámbito; el orden de los ponentes, con el diseño, el
+	// ámbito, el centro y la videoconferencia. Al cambiar uno se vuelve a pedir
+	// la ficha con lo que hay puesto en todos ellos (`data-fmc-arg`) y se
+	// cambian solo los que dependen de él, con su línea de ayuda. Sin guion,
+	// manda lo guardado, como siempre.
 	function refreshField( select ) {
 		const form = select.form;
-		const name = select.dataset.fmcRefreshes;
-		const target = form && form.querySelector( '[name="' + name + '"]' );
-		const column = target && target.closest( '[class*="col-"]' );
-		if ( ! column ) {
+		const targets = ( select.dataset.fmcRefreshes || '' ).split( ',' ).map( function ( name ) {
+			const target = form && name && form.querySelector( 'select[name="' + name + '"], select[name="' + name + '[]"]' );
+			return target && target.closest( '[class*="col-"]' ) ? target : null;
+		} ).filter( Boolean );
+		if ( ! targets.length ) {
 			return null;
 		}
 		const url = withFrame( form.getAttribute( 'action' ) || window.location.href );
@@ -265,33 +234,55 @@
 		} else {
 			url.searchParams.set( 'fmc_new', ( form.querySelector( '[name="fmc_type"]' ) || {} ).value || '' );
 		}
-		url.searchParams.set( 'fmc_ambito', select.value || '0' );
-		const keep = target.value;
-		column.setAttribute( 'aria-busy', 'true' );
+		// «0» es «nada»: sin valor, el servidor usaría lo guardado.
+		form.querySelectorAll( '[data-fmc-arg]' ).forEach( function ( input ) {
+			const value = 'checkbox' === input.type ? ( input.checked ? '1' : '' ) : input.value;
+			url.searchParams.set( input.dataset.fmcArg, value || '0' );
+		} );
+		const columns = targets.map( function ( target ) {
+			const column = target.closest( '[class*="col-"]' );
+			column.setAttribute( 'aria-busy', 'true' );
+			return column;
+		} );
+		const done = function () {
+			columns.forEach( function ( column ) {
+				column.removeAttribute( 'aria-busy' );
+			} );
+		};
 		return window.fetch( url, { credentials: 'same-origin' } )
 			.then( function ( response ) {
 				return response.text();
 			} )
 			.then( function ( html ) {
-				const fresh = new window.DOMParser().parseFromString( html, 'text/html' ).querySelector( '[name="' + name + '"]' );
-				const fresher = fresh && fresh.closest( '[class*="col-"]' );
-				if ( ! fresher ) {
-					column.removeAttribute( 'aria-busy' );
-					return;
-				}
-				// Lo que ya estaba elegido se queda si el ámbito nuevo lo ofrece.
-				if ( keep && fresh.querySelector( 'option[value="' + keep + '"]' ) ) {
-					fresh.value = keep;
-				}
-				if ( target.tomselect ) {
-					target.tomselect.destroy();
-				}
-				column.replaceWith( fresher );
-				initSelects( fresher );
+				const doc = new window.DOMParser().parseFromString( html, 'text/html' );
+				targets.forEach( function ( target ) {
+					const fresh = doc.querySelector( 'select[name="' + target.name + '"]' );
+					const fresher = fresh && fresh.closest( '[class*="col-"]' );
+					if ( ! fresher ) {
+						return;
+					}
+					// Lo ya elegido se queda si la lista nueva lo ofrece. En una
+					// de varios, también lo quitado: si no, volvería lo guardado.
+					const keep = Array.prototype.map.call( target.selectedOptions, function ( o ) {
+						return o.value;
+					} ).filter( Boolean );
+					const offered = keep.some( function ( value ) {
+						return fresh.querySelector( 'option[value="' + value + '"]' );
+					} );
+					if ( target.multiple || offered ) {
+						Array.prototype.forEach.call( fresh.options, function ( o ) {
+							o.selected = keep.indexOf( o.value ) !== -1;
+						} );
+					}
+					if ( target.tomselect ) {
+						target.tomselect.destroy();
+					}
+					target.closest( '[class*="col-"]' ).replaceWith( fresher );
+					initSelects( fresher );
+				} );
+				done();
 			} )
-			.catch( function () {
-				column.removeAttribute( 'aria-busy' );
-			} );
+			.catch( done );
 	}
 
 	// Documentos: la familia de un fichero por su extensión, como la pinta el
@@ -764,9 +755,6 @@
 		const form = target.closest( 'form' );
 		if ( form ) {
 			applyShow( form );
-			if ( target.name && form.querySelector( 'select[data-fmc-speakers="' + target.name + '"]' ) ) {
-				markRecommended( form );
-			}
 		}
 	}
 

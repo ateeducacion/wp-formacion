@@ -7,10 +7,13 @@
 
 namespace Fmc\PublicFront;
 
+use Fmc\Centre\CentreCatalogue;
+use Fmc\Domain\SchoolYear;
 use Fmc\Meta\ActionMetaKeys as A;
 use Fmc\Meta\DesignMetaKeys as D;
 use Fmc\Meta\SpeakerMetaKeys as S;
 use Fmc\PostType\PostTypes;
+use Fmc\Taxonomy\Taxonomies;
 
 /**
  * Ponentes por lo que han impartido, no por categorías (ADR-0012).
@@ -102,6 +105,93 @@ final class Speakers {
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * Hours each speaker gave in a school year, in the actions of some programmes.
+	 *
+	 * Es el reparto de la carga: entre quienes pueden dar un curso, va antes
+	 * quien menos horas lleva este curso escolar en el programa del diseño. La
+	 * teleformación cuenta como una acción más, con su fecha de inicio.
+	 *
+	 * @param int[]  $programmes Programme term IDs.
+	 * @param string $year       School year, as SchoolYear::of() writes it.
+	 * @return array<int, float> speaker => hours.
+	 */
+	public static function hours_in( array $programmes, string $year ): array {
+		$ids = $programmes ? get_objects_in_term( $programmes, Taxonomies::PROGRAMME ) : array();
+		if ( ! is_array( $ids ) || ! $ids ) {
+			return array();
+		}
+		$ids = array_flip( array_map( 'intval', $ids ) );
+		$out = array();
+		foreach ( self::actions() as $row ) {
+			if ( isset( $ids[ $row['id'] ] ) && SchoolYear::of( $row['start'] ) === $year ) {
+				foreach ( array_unique( $row['speakers'] ) as $id ) {
+					$out[ $id ] = ( $out[ $id ] ?? 0.0 ) + $row['hours'];
+				}
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * The island where an action is given, to rank its speakers.
+	 *
+	 * La del centro donde se imparte, del catálogo de centros (ADR-0021); si aún
+	 * no tiene centro, la del centro del profesorado de su ámbito (ADR-0022).
+	 * Por videoconferencia, ninguna: da igual dónde viva quien la imparte.
+	 *
+	 * @param string $venue Centre code.
+	 * @param int    $scope Scope term ID.
+	 * @param bool   $video Whether it is given by videoconference.
+	 * @return string Island as the catalogue writes it; '' when unknown.
+	 */
+	public static function island_of( string $venue, int $scope, bool $video ): string {
+		if ( $video ) {
+			return '';
+		}
+		$centre = '' !== $venue ? CentreCatalogue::find( $venue ) : null;
+		if ( ! $centre && $scope ) {
+			$term   = get_term( $scope, Taxonomies::SCOPE );
+			$centre = $term instanceof \WP_Term ? CentreCatalogue::find_by_name( $term->name ) : null;
+		}
+		return (string) ( $centre['island'] ?? '' );
+	}
+
+	/**
+	 * How well a speaker reaches the island where the action is given.
+	 *
+	 * 1, vive en ella; después, 2, 3… por el orden de las islas cercanas, si
+	 * puede desplazarse; 0, no llega. Qué islas están cerca de cuál lo dice el
+	 * despliegue con el filtro `fmc_zone_near` (isla => islas cercanas, por
+	 * orden), porque los nombres son de cada instalación (ADR-0015, ADR-0033).
+	 * Una isla sin lista llega a todas las demás, todas en el 2; una con lista,
+	 * solo a esas. Sin isla —por videoconferencia, o sin centro ni ámbito—,
+	 * todos valen igual: 1.
+	 *
+	 * @param string $where   Island where the action is given.
+	 * @param string $home    Island of the speaker.
+	 * @param bool   $travels Whether the speaker can travel to another island.
+	 * @return int
+	 */
+	public static function reach( string $where, string $home, bool $travels ): int {
+		$where = self::fold( trim( $where ) );
+		if ( '' === $where || self::fold( trim( $home ) ) === $where ) {
+			return 1;
+		}
+		if ( ! $travels ) {
+			return 0;
+		}
+		$near = array();
+		foreach ( (array) apply_filters( 'fmc_zone_near', array() ) as $island => $list ) {
+			$near[ self::fold( trim( (string) $island ) ) ] = array_map( static fn( $one ) => self::fold( trim( (string) $one ) ), (array) $list );
+		}
+		if ( ! isset( $near[ $where ] ) ) {
+			return 2;
+		}
+		$at = array_search( self::fold( trim( $home ) ), $near[ $where ], true );
+		return false === $at ? 0 : $at + 2;
 	}
 
 	/**

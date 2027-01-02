@@ -12,6 +12,7 @@ use Fmc\Meta\ActionMetaKeys as A;
 use Fmc\Domain\Sessions;
 use Fmc\Meta\DesignMetaKeys as D;
 use Fmc\Domain\DigComp;
+use Fmc\Domain\SchoolYear;
 use Fmc\Meta\IncidentMetaKeys as I;
 use Fmc\Meta\MetaRegistration;
 use Fmc\Meta\SpeakerMetaKeys as S;
@@ -205,9 +206,11 @@ final class Editor {
 
 		// Una acción nueva desde un diseño (`fmc_diseno`): se abre con él
 		// elegido. Solo si está finalizado: de otro, ni el título (ADR-0016).
-		$from = absint( Lists::arg( Screen::ARG_DESIGN ) );
-		if ( ! $post && PostTypes::ACTION === $type && $from && PostTypes::DESIGN === get_post_type( $from ) && 'publish' === get_post_status( $from ) ) {
-			$values += array( A::DESIGN_ID => $from );
+		// Llega también, con «0» si se ha quitado, cuando el guion vuelve a
+		// pedir la ficha para ordenar los ponentes.
+		$from = Lists::arg( Screen::ARG_DESIGN );
+		if ( PostTypes::ACTION === $type && '' !== $from && ( ! absint( $from ) || ( PostTypes::DESIGN === get_post_type( absint( $from ) ) && 'publish' === get_post_status( absint( $from ) ) ) ) ) {
+			$values += array( A::DESIGN_ID => absint( $from ) );
 		}
 
 		// Una acción nueva la crea casi siempre la asesoría que la gestiona: se
@@ -228,6 +231,14 @@ final class Editor {
 		if ( PostTypes::ACTION === $type && '' !== Lists::arg( Screen::ARG_SCOPE ) ) {
 			$chosen                               = absint( Lists::arg( Screen::ARG_SCOPE ) );
 			$values[ 'tax:' . Taxonomies::SCOPE ] = $chosen ? array( $chosen ) : array();
+		}
+		// El centro y la videoconferencia, igual: de ellos sale la isla con
+		// la que se ordenan los ponentes (ADR-0033). «0» es que no hay centro.
+		if ( PostTypes::ACTION === $type && '' !== Lists::arg( Screen::ARG_VENUE ) ) {
+			$values[ A::VENUE_CODE ] = '0' === Lists::arg( Screen::ARG_VENUE ) ? '' : Lists::arg( Screen::ARG_VENUE );
+		}
+		if ( PostTypes::ACTION === $type && '' !== Lists::arg( Screen::ARG_VIDEO ) ) {
+			$values[ A::VIDEOCONFERENCE ] = '1' === Lists::arg( Screen::ARG_VIDEO );
 		}
 
 		// El código del diseño nuevo: el que le tocará al guardar.
@@ -268,6 +279,9 @@ final class Editor {
 			$body .= '<input type="hidden" name="fmc_parent" value="' . esc_attr( (string) $parent ) . '">';
 		}
 
+		$read   = static fn( $k ) => array_key_exists( $k, $values ) ? $values[ $k ] : self::value( $post, $k );
+		$island = PostTypes::ACTION === $type ? Speakers::island_of( (string) $read( A::VENUE_CODE ), (int) current( (array) $read( 'tax:' . Taxonomies::SCOPE ) ), (bool) $read( A::VIDEOCONFERENCE ) ) : '';
+
 		foreach ( Fields::sections( $type ) as $section ) {
 			$body .= '<fieldset class="card fmc-section mb-4"><legend class="fmc-section-title">' . esc_html( $section['title'] ) . '</legend><div class="card-body">';
 			if ( '' !== $section['help'] ) {
@@ -282,6 +296,7 @@ final class Editor {
 				$scope    = (array) ( array_key_exists( 'tax:' . Taxonomies::SCOPE, $values ) ? $values[ 'tax:' . Taxonomies::SCOPE ] : self::value( $post, 'tax:' . Taxonomies::SCOPE ) );
 				$field   += array(
 					'design' => (int) ( array_key_exists( A::DESIGN_ID, $values ) ? $values[ A::DESIGN_ID ] : self::value( $post, A::DESIGN_ID ) ),
+					'island' => $island,
 					'post'   => $id,
 					'scope'  => (int) ( false !== reset( $scope ) ? reset( $scope ) : 0 ),
 					'stored' => self::value( $post, $key ),
@@ -550,7 +565,7 @@ final class Editor {
 				$input = '<textarea class="form-control' . $invalid . '" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" rows="' . ( $rich ? 6 : 4 ) . '"' . $rich . $disabled . '>' . esc_textarea( (string) $value ) . '</textarea>';
 				break;
 			case 'checkbox':
-				$input = '<div class="form-check fmc-check-aligned"><input type="hidden" name="' . esc_attr( $name ) . '" value="0"' . $disabled . '><input class="form-check-input" type="checkbox" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="1"' . checked( (bool) $value, true, false ) . $disabled . '><label class="form-check-label" for="' . esc_attr( $id ) . '">' . esc_html( $f['label'] ) . '</label></div>';
+				$input = '<div class="form-check fmc-check-aligned"><input type="hidden" name="' . esc_attr( $name ) . '" value="0"' . $disabled . '><input class="form-check-input" type="checkbox" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="1"' . self::refreshes( $f ) . checked( (bool) $value, true, false ) . $disabled . '><label class="form-check-label" for="' . esc_attr( $id ) . '">' . esc_html( $f['label'] ) . '</label></div>';
 				// La casilla se queda sin etiqueta propia —la lleva al lado—, y
 				// en su lugar va una línea en blanco: así se alinea con el campo
 				// de su fila en vez de subirse a la altura de las etiquetas.
@@ -602,7 +617,7 @@ final class Editor {
 				// Un campo puede poner el valor de otro (`sets`) o hacer que se
 				// vuelva a pedir al servidor (`refreshes`): la asesoría pone el
 				// ámbito, y el ámbito decide qué centros se ofrecen.
-				$links  = ( ! empty( $f['sets'] ) ? ' data-fmc-sets="f[' . esc_attr( (string) $f['sets'] ) . ']"' : '' ) . ( ! empty( $f['refreshes'] ) ? ' data-fmc-refreshes="f[' . esc_attr( (string) $f['refreshes'] ) . ']"' : '' );
+				$links  = ( ! empty( $f['sets'] ) ? ' data-fmc-sets="f[' . esc_attr( (string) $f['sets'] ) . ']"' : '' ) . self::refreshes( $f );
 				$scopes = 'adviser' === $f['w'] && ! empty( $f['sets'] ) ? Advisers::scopes() : array();
 				// La asesoría que ya no lo es sigue ahí porque la acción es
 				// antigua: se marca para que se lea en cursiva y se vea que no
@@ -636,11 +651,11 @@ final class Editor {
 					$choices[ $kept ] = 'speakers' === $f['w'] ? get_the_title( (int) $kept ) : self::kept_label( (int) $kept );
 				}
 				$people = 'speakers' === $f['w'];
-				$map    = $people ? Speakers::recommended_map() : array();
 				$stats  = $people ? Speakers::stats() : array();
+				$hours  = $people ? self::programme_hours( (int) ( $f['design'] ?? 0 ) ) : null;
 				$input  = '<input type="hidden" name="' . esc_attr( $name ) . '[]" value=""' . $disabled . '><select class="form-select" multiple data-fmc-ts data-placeholder="Escriba para añadir…"' . ( $people ? ' data-fmc-speakers="f[' . esc_attr( A::DESIGN_ID ) . ']"' : '' ) . ' id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '[]"' . $disabled . '>';
 				foreach ( $choices as $v => $text ) {
-					$input .= '<option value="' . esc_attr( (string) $v ) . '"' . ( in_array( (string) $v, $current, true ) ? ' selected' : '' ) . ( $people ? self::speaker_data( (int) $v, $map, $stats ) : '' ) . '>' . esc_html( $text ) . '</option>';
+					$input .= '<option value="' . esc_attr( (string) $v ) . '"' . ( in_array( (string) $v, $current, true ) ? ' selected' : '' ) . ( $people ? self::speaker_data( (int) $v, $stats, $hours ) : '' ) . '>' . esc_html( $text ) . '</option>';
 				}
 				$input .= '</select>';
 				break;
@@ -983,7 +998,7 @@ final class Editor {
 		// un borrador aún no se imparte (ADR-0016).
 		$query = self::posts_query( $type, ! empty( $f['active'] ) || 'design' === $f['w'] );
 		if ( PostTypes::SPEAKER === $type ) {
-			return self::speaker_choices( get_posts( $query ), (int) ( $f['design'] ?? 0 ) );
+			return self::speaker_choices( get_posts( $query ), (int) ( $f['design'] ?? 0 ), (string) ( $f['island'] ?? '' ) );
 		}
 		$out = array();
 		foreach ( get_posts( $query ) as $p ) {
@@ -1230,35 +1245,42 @@ final class Editor {
 	}
 
 	/**
-	 * Speakers to choose from, with what helps to choose: island, actions
-	 * given, a star when recommended for the action's design, and whether
-	 * they are unavailable.
+	 * Speakers to choose from, in the order to choose them, with what helps.
+	 *
+	 * El orden es el de ADR-0033: primero, los recomendados para el diseño de
+	 * la acción —quien se ofreció a darlo—; dentro de ellos, y también entre
+	 * los demás, por cómo llegan a la isla donde se imparte y, a igualdad,
+	 * quien menos horas lleva este curso en el programa del diseño. Quien no
+	 * llega a la isla va detrás, y quien no está disponible, al final de todo:
+	 * se pueden elegir igual.
 	 *
 	 * @param \WP_Post[] $speakers Speakers.
 	 * @param int        $design   Design of the action, if any.
+	 * @param string     $island   Island where the action is given; '' for none.
 	 * @return array<int, string>
 	 */
-	private static function speaker_choices( array $speakers, int $design ): array {
+	private static function speaker_choices( array $speakers, int $design, string $island ): array {
 		$stats       = Speakers::stats();
+		$hours       = self::programme_hours( $design );
 		$recommended = array_flip( Speakers::recommended_for( $design ) );
-		$off         = array();
 		$out         = array();
+		$rank        = array();
 		foreach ( $speakers as $p ) {
 			$given = (int) ( $stats[ $p->ID ]['actions'] ?? 0 );
-			if ( get_post_meta( $p->ID, S::UNAVAILABLE, true ) ) {
-				$off[ $p->ID ] = true;
-			}
-			$details = array_filter( array( Lists::terms( $p->ID, Taxonomies::ZONE ), $given ? Screen::counted( $given, 'acción', 'acciones' ) : '', isset( $off[ $p->ID ] ) ? 'No disponible' : '' ) );
+			$off   = (bool) get_post_meta( $p->ID, S::UNAVAILABLE, true );
+			$reach = Speakers::reach( $island, Lists::terms( $p->ID, Taxonomies::ZONE ), (bool) get_post_meta( $p->ID, S::TRAVELS, true ) );
+			$had   = (float) ( $hours[ $p->ID ] ?? 0 );
+			// Cada criterio, en el orden en que se mira.
+			$rank[ $p->ID ] = array( (int) $off, (int) ! isset( $recommended[ $p->ID ] ), $reach ? $reach : PHP_INT_MAX, $had );
+			$details        = self::speaker_details( $p->ID, null !== $hours ? $had : null, $given, $off );
 			// El documento, a medias: distingue a dos que se llaman igual.
 			$doc           = S::masked_id( (string) get_post_meta( $p->ID, S::ID_NUMBER, true ), $p->ID );
 			$out[ $p->ID ] = ( isset( $recommended[ $p->ID ] ) ? '★ ' : '' ) . get_the_title( $p ) . ( '' !== $doc ? ' · ' . $doc : '' ) . ( $details ? ' · ' . implode( ' · ', $details ) : '' );
 		}
-		// Los recomendados, primero; los que no están disponibles, al final.
 		uksort(
 			$out,
-			static function ( $a, $b ) use ( $out, $recommended, $off ) {
-				$first = isset( $recommended[ $b ] ) <=> isset( $recommended[ $a ] );
-				$first = 0 !== $first ? $first : isset( $off[ $a ] ) <=> isset( $off[ $b ] );
+			static function ( $a, $b ) use ( $out, $rank ) {
+				$first = $rank[ $a ] <=> $rank[ $b ];
 				return 0 !== $first ? $first : strcmp( $out[ $a ], $out[ $b ] );
 			}
 		);
@@ -1266,30 +1288,92 @@ final class Editor {
 	}
 
 	/**
+	 * What is said of a speaker next to the name, when choosing them.
+	 *
+	 * @param int        $speaker Speaker ID.
+	 * @param float|null $hours   Hours in the design's programmes; null when it has none.
+	 * @param int        $given   Actions given.
+	 * @param bool       $off     Whether they are unavailable.
+	 * @return string[]
+	 */
+	private static function speaker_details( int $speaker, ?float $hours, int $given, bool $off ): array {
+		return array_filter(
+			array(
+				Lists::terms( $speaker, Taxonomies::ZONE ),
+				get_post_meta( $speaker, S::TRAVELS, true ) ? 'Se desplaza' : '',
+				null !== $hours ? self::hours_label( $hours ) . ' en el programa' : '',
+				$given ? Screen::counted( $given, 'acción', 'acciones' ) : '',
+				$off ? 'No disponible' : '',
+			)
+		);
+	}
+
+	/**
+	 * Hours each speaker gave this school year in the programmes of a design.
+	 *
+	 * @param int $design Design ID.
+	 * @return array<int, float>|null speaker => hours; null when the design has no programme.
+	 */
+	private static function programme_hours( int $design ): ?array {
+		$terms = $design ? wp_get_object_terms( $design, Taxonomies::PROGRAMME, array( 'fields' => 'ids' ) ) : array();
+		if ( ! is_array( $terms ) || ! $terms ) {
+			return null;
+		}
+		return Speakers::hours_in( array_map( 'intval', $terms ), SchoolYear::of( current_time( 'Y-m-d' ) ) );
+	}
+
+	/**
+	 * Hours as people read them: «12 h», «2,5 h».
+	 *
+	 * @param float $hours Hours.
+	 * @return string
+	 */
+	private static function hours_label( float $hours ): string {
+		return str_replace( '.', ',', (string) round( $hours, 1 ) ) . ' h';
+	}
+
+	/**
+	 * The attributes that make the script ask again for the fields that depend on this one.
+	 *
+	 * `data-fmc-refreshes`: los campos que vuelve a pedir al servidor al
+	 * cambiar este; `data-fmc-arg`: con qué nombre va su valor en la dirección
+	 * al pedirlos, para que el servidor los pinte con lo que hay puesto en la
+	 * ficha y no con lo guardado.
+	 *
+	 * @param array<string, mixed> $f Field.
+	 * @return string
+	 */
+	private static function refreshes( array $f ): string {
+		$names = array_map( static fn( $key ) => 'f[' . $key . ']', (array) ( $f['refreshes'] ?? array() ) );
+		return ( $names ? ' data-fmc-refreshes="' . esc_attr( implode( ',', $names ) ) . '"' : '' ) . ( ! empty( $f['arg'] ) ? ' data-fmc-arg="' . esc_attr( (string) $f['arg'] ) . '"' : '' );
+	}
+
+	/**
 	 * Data of a speaker option that `fmc-app.js` reads.
 	 *
 	 * Con ellos pinta cada ponente en dos líneas: el nombre con sus etiquetas
-	 * y, debajo, isla, cargo y lo impartido. `data-fmc-for`: los diseños para
-	 * los que se le recomienda, para que la estrella cambie al elegir otro
-	 * diseño sin recargar la ficha; `data-fmc-off`: no está disponible;
-	 * `data-fmc-note`: sus observaciones, en un bocadillo.
+	 * y, debajo, isla, cargo, horas en el programa y lo impartido.
+	 * `data-fmc-off`: no está disponible; `data-fmc-mentor`: es de la
+	 * mentoría; `data-fmc-note`: sus observaciones, en un bocadillo.
 	 *
 	 * @param int                                         $speaker Speaker ID.
-	 * @param array<int, int[]>                           $map     Speakers::recommended_map().
 	 * @param array<int, array{actions:int, hours:float}> $stats   Speakers::stats().
+	 * @param array<int, float>|null                      $hours   Hours in the design's programmes; null for none.
 	 * @return string
 	 */
-	private static function speaker_data( int $speaker, array $map, array $stats ): string {
+	private static function speaker_data( int $speaker, array $stats, ?array $hours ): string {
 		$given = (int) ( $stats[ $speaker ]['actions'] ?? 0 );
 		$data  = array(
-			'name'  => get_the_title( $speaker ),
-			'doc'   => S::masked_id( (string) get_post_meta( $speaker, S::ID_NUMBER, true ), $speaker ),
-			'zone'  => Lists::terms( $speaker, Taxonomies::ZONE ),
-			'role'  => S::PROFESSIONS[ (string) get_post_meta( $speaker, S::PROFESSION, true ) ] ?? '',
-			'given' => $given ? Screen::counted( $given, 'acción', 'acciones' ) : '',
-			'for'   => implode( ',', $map[ $speaker ] ?? array() ),
-			'off'   => get_post_meta( $speaker, S::UNAVAILABLE, true ) ? '1' : '',
-			'note'  => trim( (string) get_post_meta( $speaker, S::NOTES, true ) ),
+			'name'   => get_the_title( $speaker ),
+			'doc'    => S::masked_id( (string) get_post_meta( $speaker, S::ID_NUMBER, true ), $speaker ),
+			'zone'   => Lists::terms( $speaker, Taxonomies::ZONE ),
+			'travel' => get_post_meta( $speaker, S::TRAVELS, true ) ? 'Se desplaza' : '',
+			'role'   => S::PROFESSIONS[ (string) get_post_meta( $speaker, S::PROFESSION, true ) ] ?? '',
+			'hours'  => null !== $hours ? self::hours_label( (float) ( $hours[ $speaker ] ?? 0 ) ) . ' en el programa' : '',
+			'given'  => $given ? Screen::counted( $given, 'acción', 'acciones' ) : '',
+			'mentor' => get_post_meta( $speaker, S::MENTOR, true ) ? '1' : '',
+			'off'    => get_post_meta( $speaker, S::UNAVAILABLE, true ) ? '1' : '',
+			'note'   => trim( (string) get_post_meta( $speaker, S::NOTES, true ) ),
 		);
 		$out   = '';
 		foreach ( array_filter( $data, 'strlen' ) as $key => $value ) {
