@@ -1,0 +1,37 @@
+# Mezcla sola la versión de parche del kit cuando la propone Dependabot
+# (R-12.2). `gh pr merge --auto` solo deja el PR en cola: GitHub lo mezcla
+# cuando tiene la revisión y las comprobaciones que exija la regla de la rama.
+#
+# El kit llega en dos PR, con dos nombres: el paquete de Composer y el workflow
+# común, que Dependabot nombra con su ruta.
+#
+# GitHub mezcla en nombre del token de este job, y lo que hace ese token no
+# lanza otros workflows: tras una mezcla automática, el CI no vuelve a correr
+# en main. Ya ha corrido en el PR, sobre su mezcla con main.
+name: Dependabot auto-merge
+
+on: pull_request
+
+permissions: {}
+
+jobs:
+  auto-merge:
+    # El autor del PR y no github.actor, que en un PR de Dependabot puede ser
+    # otra persona.
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      - name: Mezcla automática de la versión de parche del kit
+        if: >-
+          contains(fromJSON('["ateeducacion/wp-snippet-app-kit", "ateeducacion/wp-snippet-app-kit/.github/workflows/app-ci.yml"]'), steps.metadata.outputs.dependency-names)
+          && steps.metadata.outputs.update-type == 'version-update:semver-patch'
+        run: gh pr merge --auto --squash "$PR"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.html_url }}

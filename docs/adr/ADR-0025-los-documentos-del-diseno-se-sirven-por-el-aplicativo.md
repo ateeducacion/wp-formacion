@@ -289,3 +289,35 @@ comprueba quien los sube, como antes comprobaba que el único fuera el vigente.
 Lo prueba `tests/unit/test-documents.php`.
 
 Asistencia de IA: Claude Code (claude-fable-5-2).
+
+## Adenda — 2026-12-21: hasta 250 MB, y la descarga va a trozos
+
+Las presentaciones, los recursos y los otros documentos admiten hasta 250 MB
+cada uno, no 50: los ZIP de recursos de los cursos migrados pasan de 50.
+
+Con ese tope deja de valer que **la descarga lea el documento entero en
+memoria**: un fichero de 250 MB en una cadena de PHP supera el `memory_limit`
+habitual (256 MB en el escritorio de WordPress, `WP_MAX_MEMORY_LIMIT`) y la
+petición muere. Ahora:
+
+- `DocumentStore::open()` abre el fichero (`0400`), toma un manejador de
+  lectura y lo vuelve a cerrar (`0200`) antes de mandar nada, con el mismo
+  cerrojo. El permiso del sistema de ficheros se comprueba al abrir: el
+  manejador sigue leyendo con el fichero ya cerrado. Así se mantiene lo que
+  pedía la decisión —no dejarlo abierto durante una descarga lenta— sin
+  cargarlo en memoria.
+- `Documents::serve()` lo manda con `fpassthru`, a trozos, tras vaciar los
+  búferes de salida.
+- La ETag de la imagen se calcula leyendo el manejador por partes
+  (`hash_update_stream`) y volviendo al principio.
+- `DocumentStore::read()` queda para lo que cabe en memoria, sobre `open()`.
+
+Contra: el tope efectivo sigue siendo el menor entre 250 MB y el
+`upload_max_filesize` de PHP, y un envío no pasa de `post_max_size`. Si el
+servidor de destino no los sube, la ficha enseña el límite real, que puede
+ser menor. Tampoco está medido el tiempo de una subida de 250 MB frente al
+`max_execution_time` ni al tiempo de espera del proxy.
+
+Lo prueban `tests/unit/test-documents.php` y `tests/unit/test-editor-render.php`.
+
+Asistencia de IA: Claude Code (claude-opus-5-5).

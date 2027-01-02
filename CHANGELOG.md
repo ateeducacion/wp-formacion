@@ -8,6 +8,59 @@ lee de la cabecera superior y la escribe en el `@version` del bundle.
 `make release` crea el tag y la release en GitHub; el despliegue de los snippets
 en el sitio de destino se hace después.
 
+## [Unreleased]
+
+## [1.0.10] — 2026-12-24
+
+### Cambiado
+
+- El kit se encarga de Plugin Check y de validar el informe. `make check-kit` verifica las referencias y los archivos generados. `make check-wp-env` aprovecha la provisión de PHPUnit. En Formación, `make capturas` prepara el PHP con `bundle --only=snippets/fmc-formacion-app.bundle.php` antes de abrir Playground. Después de tomar las capturas se regeneran los dos bundles.
+- **El desarrollo pasa al kit `wp-snippet-app-kit`**. El empaquetador (los dos bundles, el del aplicativo y el de la ayuda con sus capturas), la sincronización con Code Snippets, el `Makefile` común, los presets de PHPCS, PHPMD y PHPUnit y el workflow de CI son los compartidos (adenda a la ADR-0002). El bundle de la ayuda sale idéntico y el del aplicativo cambia solo donde ya estaba previsto: líneas en blanco, espacios al final de algunas líneas y la descripción de la cabecera. El nombre, el ámbito, la prioridad, la etiqueta y el estado en Code Snippets no cambian
+- PHP mínimo 8.3 en `composer.json`, `.phpcs.xml.dist` y la documentación
+- `summary` exige también el informe SARIF de PHPMD. Se conserva el análisis semanal y la comparación con `main` en Code Scanning.
+
+### Corregido
+
+- `make provision` conserva la incidencia de demostración vinculada a la acción formativa en ejecuciones sucesivas. Si ya hay copias, las deja intactas.
+
+### Eliminado
+
+- `build/pack-snippet.php`, `build/pack-help.php`, `scripts/sync-snippets.php`, `scripts/snippet-check.php`, `scripts/lib/snippet-sync.php` y su test: los hace la CLI del kit (`make bundle`, `make sync-snippets`, `make check-snippets`)
+- El workflow de actualización de skills (las del kit vienen con el kit)
+- La skill `wp-project-triage`, que el kit ya no trae
+
+## [1.0.9] — 2026-12-24
+
+### Seguridad
+
+- **El mapa del sitio de usuarios no enseña a quien solo firma diseños.** El catálogo público se ve igual
+
+## [1.0.8] — 2026-12-21
+
+### Cambiado
+
+- **Las presentaciones, los recursos y los otros documentos de un diseño admiten hasta 250 MB cada uno**, no 50. Si el servidor tiene un límite de subida menor, la ficha enseña ese
+- **Los documentos se descargan a trozos**, sin cargarlos enteros en memoria: uno grande ya no agota la memoria de PHP
+
+## [1.0.7] — 2026-12-17
+
+### Corregido
+
+- **Los recursos de un diseño se pueden subir en ZIP**, además de en PDF: los diseños migrados los traían así y no se podían reemplazar. La sección pasa a llamarse «Recursos»
+
+## [1.0.6] — 2026-12-15
+
+### Corregido
+
+- **La coordinación puede borrar cualquier acción formativa**: la manda a la papelera con expediente o sin él, en borrador o ya creada, para poder limpiar las que se crearon por duplicado. La asesoría sigue borrando solo sus borradores, y los diseños siguen siendo de administración
+
+## [1.0.5] — 2026-12-04
+
+### Cambiado
+
+- **Las acciones en borrador se ven en amarillo**: en el calendario, rayadas y con el contorno a trazos, para no confundirlas con las aplazadas; en la lista, la fila entera, y la etiqueta «Borrador», también en la cabecera de la ficha
+- **La leyenda del calendario trae «Borrador»**: al pulsarlo se ven solo los borradores
+
 ## [1.0.4] — 2026-12-02
 
 ### Añadido

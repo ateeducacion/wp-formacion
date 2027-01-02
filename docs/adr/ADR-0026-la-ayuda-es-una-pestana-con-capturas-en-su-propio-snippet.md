@@ -144,3 +144,13 @@ captura tiene texto alternativo.
 - En el sitio de destino, el snippet ya creado se cambia de ámbito al
   desplegar la versión siguiente.
 
+
+## Adenda — 2026-12-15: el empaquetador de la ayuda es el del kit
+
+- `build/pack-help.php` ya no existe: la migración a `wp-snippet-app-kit`
+  v1.0.0 (issue #135) lo sustituye por su bundle de tipo `html`, declarado en
+  `snippet-app.json` (`html`, `images` y `function`), que hace lo mismo: mete
+  cada captura como `data:`, falla si falta la que se cita, si sobra una o si
+  el texto lleva llaves. `make bundle` empaqueta los dos snippets.
+- El resultado es el mismo snippet, byte a byte: mismo nombre, ámbito
+  `front-end`, prioridad 10 y `fmc_help_html()`.

@@ -3,7 +3,7 @@
  * Ordered load list for the modular FMC training application.
  *
  * Single source of truth: `bootstrap.php` requires these files for tests and
- * the dev environment, and `build/pack-snippet.php` inlines them in this same
+ * the dev environment, and the kit's packer inlines them in this same
  * order into the Code Snippets bundle. A new file under `src/Fmc/` must be
  * added here or the bundler fails.
  *

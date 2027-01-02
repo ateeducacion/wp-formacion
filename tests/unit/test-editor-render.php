@@ -773,7 +773,7 @@ class Test_Editor_Render extends WP_UnitTestCase {
 		$slides = $this->find( $body, '//input[@id="fmc-add-slides"]' )->item( 0 );
 		$this->assertSame( 'ppt,pptx,odp', $slides->getAttribute( 'data-fmc-exts' ) );
 		$php_max = (int) wp_convert_hr_to_bytes( (string) ini_get( 'upload_max_filesize' ) );
-		$this->assertSame( (string) ( $php_max > 0 ? min( 50 * MB_IN_BYTES, $php_max ) : 50 * MB_IN_BYTES ), $slides->getAttribute( 'data-fmc-max' ) );
+		$this->assertSame( (string) ( $php_max > 0 ? min( 250 * MB_IN_BYTES, $php_max ) : 250 * MB_IN_BYTES ), $slides->getAttribute( 'data-fmc-max' ) );
 		$this->assertSame( 'doc,docx,odt,pdf', $this->find( $body, '//input[@name="fmc_replace[' . $doc . ']"]' )->item( 0 )->getAttribute( 'data-fmc-exts' ) );
 		$post_max = (int) wp_convert_hr_to_bytes( (string) ini_get( 'post_max_size' ) );
 		if ( $post_max ) {
@@ -785,7 +785,7 @@ class Test_Editor_Render extends WP_UnitTestCase {
 		$this->assertSame( 1, $this->find( $body, '//div[contains(@class, "fmc-doc-card")][.//input[@name="fmc_replace[' . $doc . ']"]]/following-sibling::input[@name="fmc_remove[]"]' )->length );
 		$this->assertSame( '.doc,.docx,.odt', $this->find( $body, '//input[@name="fmc_doc[sessions][]"]' )->item( 0 )->getAttribute( 'accept' ) );
 		$this->assertSame( '.ppt,.pptx,.odp', $this->find( $body, '//input[@name="fmc_doc[slides][]"]' )->item( 0 )->getAttribute( 'accept' ) );
-		$this->assertSame( '.pdf', $this->find( $body, '//input[@name="fmc_doc[support][]"]' )->item( 0 )->getAttribute( 'accept' ) );
+		$this->assertSame( '.pdf,.zip', $this->find( $body, '//input[@name="fmc_doc[support][]"]' )->item( 0 )->getAttribute( 'accept' ) );
 
 		// La asesoría, en el diseño finalizado, abre los materiales y no cambia nada (ADR-0017).
 		wp_publish_post( $design );

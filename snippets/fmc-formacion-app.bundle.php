@@ -1,12 +1,12 @@
 <?php
 /**
  * Snippet Name: FMC — Aplicativo de formación (CPT)
- * Description: Diseños de curso, acciones formativas, ponentes e incidencias, sus taxonomías y los permisos por campo. Código generado desde src/Fmc — no editar a mano; ejecutar php build/pack-snippet.php.
+ * Description: Diseños de curso, acciones formativas, ponentes e incidencias, sus taxonomías y los permisos por campo. Código generado desde src/Fmc — no editar a mano; ejecutar make bundle.
  * Scope: global
  * Priority: 15
  *
  * @package Fmc
- * @version 1.0.4
+ * @version 1.0.10
  */
 
 // phpcs:disable
@@ -25,7 +25,6 @@ namespace Fmc\Meta;
 
 
 defined( 'ABSPATH' ) || exit;
-
 
 
 
@@ -1475,7 +1474,7 @@ final class DigComp {
 
 
 	private static function indicators( string $url ): array {
-		$query = (string) parse_url( $url, PHP_URL_QUERY ); 
+		$query = (string) parse_url( $url, PHP_URL_QUERY );
 		parse_str( $query, $args );
 		$items = array_map( 'trim', explode( '|', is_string( $args['c'] ?? null ) ? $args['c'] : '' ) );
 		return array_values( array_filter( $items, static fn( $item ) => 1 === preg_match( '/^\d\.\d\.[ABC][12]\.\d+$/', $item ) ) );
@@ -1576,6 +1575,20 @@ final class PostTypes {
 
 
 
+
+
+
+
+	public static function leave_out_of_user_sitemap( $args ) {
+		$args['has_published_posts'] = array_values( array_diff( (array) $args['has_published_posts'], array( self::DESIGN ) ) );
+		return $args;
+	}
+
+
+
+
+
+
 	public static function register(): void {
 		foreach ( self::definitions() as $type => $def ) {
 			register_post_type(
@@ -1598,6 +1611,8 @@ final class PostTypes {
 				)
 			);
 		}
+
+		add_filter( 'wp_sitemaps_users_query_args', array( self::class, 'leave_out_of_user_sitemap' ) );
 
 
 
@@ -2065,7 +2080,7 @@ final class Taxonomies {
 				'taxonomy'   => self::PROGRAMME,
 				'hide_empty' => false,
 				'fields'     => 'ids',
-				'meta_query' => array( 
+				'meta_query' => array(
 					array(
 						'key'   => self::ACTIVE,
 						'value' => '1',
@@ -2972,6 +2987,11 @@ final class CentreCatalogue {
 		uasort(
 			$out,
 			static function ( string $a, string $b ): int {
+
+
+
+
+
 				return strcoll( $a, $b );
 			}
 		);
@@ -4472,7 +4492,7 @@ final class DocumentStore {
 		);
 		foreach ( $guards as $name => $contents ) {
 			if ( ! file_exists( $root . '/' . $name ) ) {
-				file_put_contents( $root . '/' . $name, $contents ); 
+				file_put_contents( $root . '/' . $name, $contents );
 			}
 		}
 		return true;
@@ -4578,47 +4598,68 @@ final class DocumentStore {
 
 
 
-
-
 	public static function read( int $attachment_id ): ?string {
+		$handle = self::open( $attachment_id );
+		if ( null === $handle ) {
+			return null;
+		}
+		$bytes = stream_get_contents( $handle );
+		fclose( $handle );
+		return false === $bytes ? null : $bytes;
+	}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	public static function open( int $attachment_id ) {
 		$path = (string) get_attached_file( $attachment_id );
 		if ( '' === $path || ! file_exists( $path ) ) {
 			return null;
 		}
 		if ( ! self::is_private( $path ) ) {
-			$bytes = file_get_contents( $path ); 
-			return false === $bytes ? null : $bytes;
+			$handle = fopen( $path, 'rb' );
+			return false === $handle ? null : $handle;
 		}
 
 
-		$lock = fopen( self::root() . '/.lock', 'c' ); 
+		$lock = fopen( self::root() . '/.lock', 'c' );
 		if ( false === $lock ) {
 			return null;
 		}
 		$try = 0;
 		while ( ! flock( $lock, LOCK_EX | LOCK_NB ) ) {
 			if ( ++$try > 50 ) {
-				fclose( $lock ); 
+				fclose( $lock );
 				return null;
 			}
 			usleep( 100000 );
 		}
-		$bytes = false;
+		$handle = false;
 		try {
 
 			chmod( $path, self::MODE_OPEN );
 			clearstatcache( true, $path );
-
-			$bytes = file_get_contents( $path ); 
+			$handle = fopen( $path, 'rb' );
 		} finally {
 			if ( ! self::close( $path ) ) {
 
 				error_log( 'fmc: no se ha podido volver a cerrar el documento ' . $attachment_id );
 			}
 			flock( $lock, LOCK_UN );
-			fclose( $lock ); 
+			fclose( $lock );
 		}
-		return false === $bytes ? null : $bytes;
+		return false === $handle ? null : $handle;
 	}
 
 
@@ -4780,6 +4821,7 @@ final class Documents {
 	public static function kinds(): array {
 
 
+
 		$texts  = array(
 			'doc'  => 'application/msword',
 			'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -4827,21 +4869,21 @@ final class Documents {
 				'help'     => 'En formato editable: PPT, PPTX u ODP.',
 				'mimes'    => $slides,
 				'multiple' => true,
-				'max_mb'   => 50,
+				'max_mb'   => 250,
 			),
 			'support'  => array(
-				'label'    => 'Recursos en PDF',
-				'help'     => 'En PDF, para conservar la versión.',
-				'mimes'    => $pdf,
+				'label'    => 'Recursos',
+				'help'     => 'En PDF, para conservar la versión, o en ZIP si son varios ficheros.',
+				'mimes'    => array_merge( $pdf, array( 'zip' => 'application/zip' ) ),
 				'multiple' => true,
-				'max_mb'   => 50,
+				'max_mb'   => 250,
 			),
 			'extra'    => array(
 				'label'    => 'Otros documentos',
 				'help'     => 'Cualquier otro documento del diseño: PDF, DOC, DOCX, ODT o ZIP.',
 				'mimes'    => array_merge( $pdf, $texts, array( 'zip' => 'application/zip' ) ),
 				'multiple' => true,
-				'max_mb'   => 50,
+				'max_mb'   => 250,
 			),
 		);
 	}
@@ -5207,21 +5249,24 @@ final class Documents {
 		if ( 'login' === $verdict ) {
 			return array( 'redirect' => wp_login_url( self::url( $attachment_id ) ) );
 		}
-		$bytes = 'denied' === $verdict ? null : DocumentStore::read( $attachment_id );
-		if ( null !== $bytes ) {
+		$file = 'denied' === $verdict ? null : DocumentStore::open( $attachment_id );
+		if ( null !== $file ) {
 
-			$etag = self::revalidated( $attachment_id ) ? '"' . md5( $bytes ) . '"' : '';
+			$etag = self::revalidated( $attachment_id ) ? '"' . self::digest( $file ) . '"' : '';
 			if ( '' !== $etag && in_array( $etag, array_map( 'trim', explode( ',', $if_none_match ) ), true ) ) {
+				fclose( $file );
 				return array(
 					'status'  => 304,
 					'headers' => self::cache_headers( $attachment_id, $etag ),
 					'body'    => '',
 				);
 			}
+			$stat = fstat( $file );
 			return array(
 				'status'  => 200,
-				'headers' => self::headers( $attachment_id, strlen( $bytes ), $etag ),
-				'body'    => $bytes,
+				'headers' => self::headers( $attachment_id, false === $stat ? 0 : (int) $stat['size'], $etag ),
+				'body'    => '',
+				'file'    => $file,
 			);
 		}
 		$nocache = array();
@@ -5247,12 +5292,48 @@ final class Documents {
 			Screen::leave( $answer['redirect'] );
 			return;
 		}
+		self::emit( $answer );
+		exit;
+	}
+
+
+
+
+
+
+
+
+
+
+	public static function emit( array $answer, int $keep = 0 ): void {
 		status_header( $answer['status'] );
-		foreach ( $answer['headers'] as $line ) {
+
+		foreach ( headers_sent() ? array() : $answer['headers'] as $line ) {
 			header( $line );
 		}
-		echo $answer['body']; 
-		exit;
+		if ( ! isset( $answer['file'] ) ) {
+			echo $answer['body'];
+			return;
+		}
+
+		while ( ob_get_level() > $keep ) {
+			ob_end_clean();
+		}
+		fpassthru( $answer['file'] );
+		fclose( $answer['file'] );
+	}
+
+
+
+
+
+
+
+	private static function digest( $file ): string {
+		$hash = hash_init( 'md5' );
+		hash_update_stream( $hash, $file );
+		rewind( $file );
+		return hash_final( $hash );
 	}
 
 
@@ -5352,7 +5433,7 @@ final class Speakers {
 		);
 		$join = '';
 		foreach ( $keys as $alias => $key ) {
-			$join .= $wpdb->prepare( " LEFT JOIN $wpdb->postmeta AS m_$alias ON ( m_$alias.post_id = p.ID AND m_$alias.meta_key = %s )", $key ); 
+			$join .= $wpdb->prepare( " LEFT JOIN $wpdb->postmeta AS m_$alias ON ( m_$alias.post_id = p.ID AND m_$alias.meta_key = %s )", $key );
 		}
 		$cols = implode( ', ', array_map( static fn( $alias ) => "m_$alias.meta_value AS $alias", array_keys( $keys ) ) );
 
@@ -5712,7 +5793,7 @@ final class Speakers {
 					'posts_per_page' => -1,
 					'fields'         => 'ids',
 					'no_found_rows'  => true,
-					'meta_key'       => $key, 
+					'meta_key'       => $key,
 				)
 			)
 		);
@@ -6093,8 +6174,8 @@ final class Lists {
 			'orderby'        => 'title',
 			'order'          => 'ASC',
 			's'              => self::arg( 'fmc_s' ),
-			'meta_query'     => array(), 
-			'tax_query'      => array(), 
+			'meta_query'     => array(),
+			'tax_query'      => array(),
 		);
 		if ( ! current_user_can( 'edit_others_' . $type . 's' ) ) {
 			$args['fmc_visible'] = true;
@@ -6150,8 +6231,8 @@ final class Lists {
 							'post_status'    => 'any',
 							'posts_per_page' => -1,
 							'fields'         => 'ids',
-							'meta_key'       => D::TYPE, 
-							'meta_value'     => self::arg( 'fmc_type' ), 
+							'meta_key'       => D::TYPE,
+							'meta_value'     => self::arg( 'fmc_type' ),
 						)
 					);
 					$args['meta_query'][] = array(
@@ -6566,7 +6647,7 @@ final class Lists {
 						'fmc_request',
 						$key,
 						array(
-							'meta_query' => array_merge( 
+							'meta_query' => array_merge(
 								$base['meta_query'],
 								array(
 									array(
@@ -7025,7 +7106,9 @@ final class Lists {
 			$file = str_repeat( nl2br( esc_html( A::file_numbers( $post->ID, true ) ) ), (int) ! isset( $leading['Expediente interno'] ) );
 
 			$link = $thumb . $name . self::badge( $post, true ) . preg_replace( '/^(.+)$/s', '<div class="small text-secondary">$1</div>', $file );
-			$out .= '<tr>' . $cells( $leading ) . '<td class="fmc-col-title">' . $link . '</td>' . $cells( $columns ) . '<td class="text-end text-nowrap">' . self::row_buttons( $post ) . '</td></tr>';
+
+			$row  = PostTypes::ACTION === $post->post_type && 'draft' === $post->post_status ? '<tr class="table-warning">' : '<tr>';
+			$out .= $row . $cells( $leading ) . '<td class="fmc-col-title">' . $link . '</td>' . $cells( $columns ) . '<td class="text-end text-nowrap">' . self::row_buttons( $post ) . '</td></tr>';
 		}
 		return $out . '</tbody></table></div></div>';
 	}
@@ -7072,7 +7155,7 @@ final class Lists {
 			return;
 		}
 		$args                   = self::query_args( $type );
-		$args['posts_per_page'] = 5000; 
+		$args['posts_per_page'] = 5000;
 
 
 		$args['fmc_not_cancelled'] = 'cancelled' !== self::arg( 'fmc_situation' );
@@ -7086,7 +7169,7 @@ final class Lists {
 		if ( PostTypes::ACTION === $type && in_array( $view, array( 'month', 'week', 'day' ), true ) && preg_match( '/^\d{4}-\d{2}-\d{2}\|\d{4}-\d{2}-\d{2}$/', $from . '|' . $to ) ) {
 			$ids                = Calendar::ids( $view, $from, $to );
 			$args['post__in']   = $ids ? $ids : array( 0 );
-			$args['meta_query'] = array_values( array_filter( $args['meta_query'], static fn( $c ) => ( $c['key'] ?? '' ) !== A::START ) ); 
+			$args['meta_query'] = array_values( array_filter( $args['meta_query'], static fn( $c ) => ( $c['key'] ?? '' ) !== A::START ) );
 		}
 		$fields = array_filter( Fields::all( $type ), static fn( $f ) => 'docs' !== $f['w'] );
 
@@ -7103,8 +7186,8 @@ final class Lists {
 		nocache_headers();
 		header( 'Content-Type: text/csv; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="' . sanitize_file_name( 'formacion-' . Screen::tab_of( $type ) . '-' . gmdate( 'Y-m-d' ) . '.csv' ) . '"' );
-		$out = fopen( 'php://output', 'w' ); 
-		fwrite( $out, "\xEF\xBB\xBF" ); 
+		$out = fopen( 'php://output', 'w' );
+		fwrite( $out, "\xEF\xBB\xBF" );
 		fputcsv( $out, $head, ';' );
 		foreach ( get_posts( $args + array( 'suppress_filters' => false ) ) as $post ) {
 			$state = PostTypes::ACTION === $type ? ( A::DELIVERY[ A::delivery( $post ) ] ?? $post->post_status ) : ( get_post_status_object( $post->post_status )->label ?? $post->post_status );
@@ -7123,7 +7206,7 @@ final class Lists {
 			}
 			fputcsv( $out, $row, ';' );
 		}
-		fclose( $out ); 
+		fclose( $out );
 	}
 
 
@@ -7349,7 +7432,7 @@ final class Lists {
 	public static function badge( \WP_Post $post, bool $in_list = false ): string {
 		if ( PostTypes::ACTION === $post->post_type ) {
 			$s = A::situation( $post->ID );
-			return ( 'draft' === $post->post_status ? ' <span class="badge rounded-pill text-bg-light border">Borrador</span>' : '' )
+			return ( 'draft' === $post->post_status ? ' <span class="badge rounded-pill text-bg-warning">Borrador</span>' : '' )
 				. ( isset( A::SITUATIONS[ $s ] ) ? ' <span class="badge rounded-pill text-bg-' . esc_attr( self::SITUATION_COLOURS[ $s ] ) . '">' . esc_html( A::SITUATIONS[ $s ] ) . '</span>' : '' ) . self::incident_badge( $post->ID );
 		}
 		if ( PostTypes::DESIGN === $post->post_type && $in_list && 'publish' === $post->post_status ) {
@@ -7570,7 +7653,7 @@ final class Calendar {
 
 
 	public static function today(): string {
-		return gmdate( 'Y-m-d', (int) current_time( 'timestamp' ) ); 
+		return gmdate( 'Y-m-d', (int) current_time( 'timestamp' ) );
 	}
 
 
@@ -7643,7 +7726,7 @@ final class Calendar {
 			return array();
 		}
 		$args                   = Lists::query_args( PostTypes::ACTION );
-		$args['posts_per_page'] = -1; 
+		$args['posts_per_page'] = -1;
 		$args['post__in']       = $ids;
 		$args['no_found_rows']  = true;
 		$args['orderby']        = 'title';
@@ -8103,6 +8186,7 @@ final class Calendar {
 			$out .= '<span class="fmc-chip"><i class="fmc-dot" style="background:' . esc_attr( self::FUNDER_COLOURS[ $key ] ) . '"></i>Asume: ' . esc_html( mb_strtolower( $label ) ) . '</span>';
 		}
 		$out .= '<span class="fmc-chip"><span class="fmc-ribbon">×2</span> Desdoble</span>';
+		$out .= $chip( 'fmc_status', 'draft', 'is-draft', 'Borrador' );
 		$out .= $chip( 'fmc_status', 'publish', '', '<span class="fmc-ribbon is-warn">!</span> Sin expediente' );
 		return $out . '</div>';
 	}
@@ -10366,12 +10450,12 @@ final class Editor {
 			'posts_per_page' => 1,
 			'fields'         => 'ids',
 			'no_found_rows'  => true,
-			'post__not_in'   => array_merge( array( $id ), $others ), 
+			'post__not_in'   => array_merge( array( $id ), $others ),
 		);
 		if ( 'post_title' === $key ) {
 			$args['title'] = $value;
 		} else {
-			$args['meta_query'] = array( 
+			$args['meta_query'] = array(
 				array(
 					'key'   => $key,
 					'value' => $value,
@@ -10775,7 +10859,7 @@ final class Screen {
 
 
 		if ( isset( $_POST['fmc_delete'] ) ) {
-			self::delete( absint( $_POST['fmc_delete'] ) ); 
+			self::delete( absint( $_POST['fmc_delete'] ) );
 			return;
 		}
 
@@ -11070,12 +11154,19 @@ final class Screen {
 
 
 
+
+
+
 	public static function can_delete( \WP_Post $post ): bool {
 		if ( PostTypes::SPEAKER === $post->post_type && 'trash' !== $post->post_status ) {
 			return current_user_can( 'delete_post', $post->ID );
 		}
-		if ( PostTypes::ACTION === $post->post_type && 'draft' === $post->post_status ) {
-			return current_user_can( 'delete_post', $post->ID );
+		if ( PostTypes::ACTION === $post->post_type ) {
+
+
+			if ( 'draft' === $post->post_status || current_user_can( 'delete_others_fmc_actions' ) ) {
+				return current_user_can( 'delete_post', $post->ID );
+			}
 		}
 		return current_user_can( 'manage_options' ) && current_user_can( 'delete_post', $post->ID );
 	}
@@ -12205,9 +12296,10 @@ a.fmc-chip.is-active::after { content: "×"; font-weight: 700; }
 .fmc-ev-ref { font-size: .7rem; font-variant-numeric: tabular-nums; }
 .fmc-ev.fmc-sit-cancelled .fmc-ev-title { text-decoration: line-through; }
 .fmc-ev.fmc-sit-cancelled .fmc-ev-meta { opacity: .75; }
-/* El borrador aún no está entregado: hueco, con el contorno a trazos. */
-.fmc-ev.is-draft { background: #fff; outline: 1px dashed #aab3bd; outline-offset: -1px; }
-.fmc-ev.is-draft:hover { background: var(--fmc-soft); }
+/* El borrador aún no está entregado: amarillo rayado, con el contorno a trazos,
+   para no confundirlo con una aplazada, que es amarilla lisa. */
+.fmc-ev.is-draft, .fmc-chip.is-draft { background: repeating-linear-gradient(135deg, #fff8d6 0 6px, #ffefb0 6px 12px); outline: 1px dashed #c79100; outline-offset: -1px; color: #664d03; }
+.fmc-ev.is-draft:hover { background: #ffe69c; }
 .fmc-dot { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; margin-right: .3rem; }
 .fmc-ribbon { float: right; margin-left: .3rem; padding: 0 .35rem; border-radius: .3rem; background: #ffe69c; color: #664d03; font-size: .65rem; font-weight: 700; line-height: 1.5; }
 .fmc-ribbon.is-warn { background: #dc3545; color: #fff; }

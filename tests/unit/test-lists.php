@@ -545,6 +545,11 @@ class Test_Lists extends WP_UnitTestCase {
 		$this->assertSame( array( 'Borrador' ), $this->rows( PostTypes::ACTION ) );
 		unset( $_GET['fmc_status'] );
 
+		// El borrador sale en amarillo, la fila y su etiqueta; lo entregado, no.
+		$body = Lists::screen( 'actions', PostTypes::ACTION )['body'];
+		$this->assertSame( 1, substr_count( $body, '<tr class="table-warning">' ) );
+		$this->assertStringContainsString( '<span class="badge rounded-pill text-bg-warning">Borrador</span>', $body );
+
 		// La coordinación no pone el expediente: no tiene ese contador.
 		$this->assertArrayNotHasKey( 'Sin expediente', $this->counters( Lists::screen( 'actions', PostTypes::ACTION )['body'] ) );
 

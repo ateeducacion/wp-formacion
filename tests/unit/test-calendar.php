@@ -372,6 +372,7 @@ class Test_Calendar extends WP_UnitTestCase {
 			$this->assertMatchesRegularExpression( '#<a class="fmc-chip fmc-sit-' . $key . '" href="[^"]*fmc_adviser=7[^"]*fmc_view=week[^"]*fmc_day=2026-03-10[^"]*fmc_situation=' . $key . '" title="Ver solo estas">' . $label . '</a>#', $body );
 		}
 		$this->assertMatchesRegularExpression( '#<a class="fmc-chip " href="[^"]*fmc_status=publish" title="Ver solo estas"><span class="fmc-ribbon is-warn">!</span> Sin expediente</a>#', $body );
+		$this->assertMatchesRegularExpression( '#<a class="fmc-chip is-draft" href="[^"]*fmc_status=draft" title="Ver solo estas">Borrador</a>#', $body );
 		$this->assertStringContainsString( 'style="background:#6f42c1"></i>Asume: área</span>', $body );
 		$this->assertStringNotContainsString( 'Asume: sin coste', $body );
 		$this->assertStringNotContainsString( 'Incompleta', $body );

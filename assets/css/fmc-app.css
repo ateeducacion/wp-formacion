@@ -197,9 +197,10 @@ a.fmc-chip.is-active::after { content: "×"; font-weight: 700; }
 .fmc-ev-ref { font-size: .7rem; font-variant-numeric: tabular-nums; }
 .fmc-ev.fmc-sit-cancelled .fmc-ev-title { text-decoration: line-through; }
 .fmc-ev.fmc-sit-cancelled .fmc-ev-meta { opacity: .75; }
-/* El borrador aún no está entregado: hueco, con el contorno a trazos. */
-.fmc-ev.is-draft { background: #fff; outline: 1px dashed #aab3bd; outline-offset: -1px; }
-.fmc-ev.is-draft:hover { background: var(--fmc-soft); }
+/* El borrador aún no está entregado: amarillo rayado, con el contorno a trazos,
+   para no confundirlo con una aplazada, que es amarilla lisa. */
+.fmc-ev.is-draft, .fmc-chip.is-draft { background: repeating-linear-gradient(135deg, #fff8d6 0 6px, #ffefb0 6px 12px); outline: 1px dashed #c79100; outline-offset: -1px; color: #664d03; }
+.fmc-ev.is-draft:hover { background: #ffe69c; }
 .fmc-dot { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; margin-right: .3rem; }
 .fmc-ribbon { float: right; margin-left: .3rem; padding: 0 .35rem; border-radius: .3rem; background: #ffe69c; color: #664d03; font-size: .65rem; font-weight: 700; line-height: 1.5; }
 .fmc-ribbon.is-warn { background: #dc3545; color: #fff; }

@@ -49,7 +49,7 @@ agrupar varios cambios sin relación bajo un título único. Si el cuerpo cita
 | **Cambiado** | Comportamiento que ya existía y ahora es distinto |
 | **Corregido** | Errores, permisos mal aplicados, datos que no cuadraban |
 | **Eliminado** | Lo que deja de existir |
-| **Pendiente antes de desplegar** | Lo que hay que resolver fuera del código para que la versión funcione: snippets que deben existir en el destino, filtros que alguien tiene que contestar (`evt_participants`, `evt_centres`, `evt_chrome`), ajustes del `.env` |
+| **Pendiente antes de desplegar** | Lo que hay que resolver fuera del código para que la versión funcione: snippets que deben existir en el destino, filtros que alguien tiene que contestar (`fmc_role_labels`, `fmc_funders`, `fmc_strategic_lines`, `fmc_chrome`), ajustes del `.env` |
 
 Un PR puede dar varias entradas en secciones distintas. Divídelo.
 
@@ -57,9 +57,9 @@ Un PR puede dar varias entradas en secciones distintas. Divídelo.
 
 - Una frase por línea, en castellano, mayúscula inicial y sin punto final.
 - Describe el **efecto para quien usa el aplicativo**, no la implementación:
-  - ✅ `Un taller lleno deja de poder elegirse en la inscripción`
-  - ❌ `Añadido candado por evento en Registrations::seat()`
-- Prefija el área cuando aclare: `Taller del evento: …`, `Página pública: …`.
+  - ✅ `Un diseño histórico deja de poder elegirse al agendar una acción`
+  - ❌ `Añadido candado por centro en PostTypes::role_caps()`
+- Prefija el área cuando aclare: `Diseños: …`, `Acciones: …`, `Catálogo: …`.
 - Agrupa lo relacionado dentro de cada sección.
 
 **Qué NO incluir:** cambios solo de tests, lint, CI o herramientas internas;
@@ -92,7 +92,7 @@ No toques nada por debajo.
 
 ```bash
 make bundle                                  # propaga la versión al bundle
-grep -m1 '@version' snippets/evt-eventos-app.bundle.php
+grep -m1 '@version' snippets/fmc-formacion-app.bundle.php
 make check
 ```
 

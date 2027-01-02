@@ -5,6 +5,7 @@
  * @package Fmc
  */
 
+use Fmc\Meta\ActionMetaKeys;
 use Fmc\Meta\SpeakerMetaKeys;
 use Fmc\PostType\PostTypes;
 use Fmc\PublicFront\Assets;
@@ -406,9 +407,35 @@ class Test_Screen extends WP_UnitTestCase {
 	}
 
 	/**
-	 * La coordinación puede borrar por capacidad, pero borrar es solo de la administración.
+	 * La coordinación manda a la papelera cualquier acción: entregada, con
+	 * expediente y de otra persona. Los diseños siguen siendo de administración.
 	 */
-	public function test_only_administration_may_delete() {
+	public function test_a_curator_trashes_any_action() {
+		$author = self::factory()->user->create( array( 'role' => 'fmc_adviser' ) );
+		$action = self::factory()->post->create(
+			array(
+				'post_type'   => PostTypes::ACTION,
+				'post_status' => 'publish',
+				'post_author' => $author,
+			)
+		);
+		update_post_meta( $action, ActionMetaKeys::FILE_NUMBER, 'EXP-1' );
+
+		$this->as_role( 'fmc_curator' );
+		$this->assertTrue( Screen::can_delete( get_post( $action ) ) );
+
+		$this->visit();
+		$_POST['fmc_delete']    = (string) $action;
+		$_REQUEST['_fmc_nonce'] = wp_create_nonce( 'fmc_delete_' . $action );
+
+		$this->assertSame( 'trashed', $this->redirect_query()[ Screen::ARG_NOTICE ] ?? '' );
+		$this->assertSame( 'trash', get_post_status( $action ) );
+	}
+
+	/**
+	 * La coordinación puede borrar por capacidad, pero un diseño no lo borra.
+	 */
+	public function test_only_administration_may_delete_a_design() {
 		$this->as_role( 'fmc_curator' );
 		$design = self::factory()->post->create( array( 'post_type' => PostTypes::DESIGN ) );
 		$this->assertTrue( current_user_can( 'delete_post', $design ) );
